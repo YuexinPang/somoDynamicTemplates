@@ -1,0 +1,233 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+@font-face {
+  font-family: 'HuiWen';
+  src: url('HuiWenMingChao.otf') format('opentype');
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #c8c4be;
+  display: flex;
+  font-family: 'HuiWen', serif;
+}
+
+/* ══ 左侧控件 ══ */
+.panel {
+  width: 260px;
+  flex-shrink: 0;
+  background: #faf9f7;
+  border-right: 1px solid #e0dbd4;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 20px 16px 28px;
+  gap: 16px;
+  box-shadow: 2px 0 8px rgba(0,0,0,.06);
+}
+
+.panel-logo {
+  display: flex; align-items: center; gap: 7px;
+  padding-bottom: 12px; border-bottom: 1px solid #ede9e3;
+}
+.panel-logo span { font-size: 16px; }
+.panel-logo h1 { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; color: #444; font-family: 'HuiWen', serif; }
+
+.sec { display: flex; flex-direction: column; gap: 6px; }
+.sec > label {
+  font-size: 10px; color: #aaa;
+  letter-spacing: .1em; text-transform: uppercase;
+  font-family: 'HuiWen', serif;
+}
+
+/* 上传区 */
+.upzone {
+  position: relative; border: 1.5px dashed #ccc;
+  border-radius: 7px; padding: 13px 10px;
+  text-align: center; cursor: pointer;
+  background: #f5f4f1; transition: border-color .2s, background .2s;
+}
+.upzone:hover { border-color: #3a6e8a; background: #eef4f8; }
+.upzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upzone .uico { font-size: 20px; }
+.upzone .utxt { font-size: 10px; color: #bbb; margin-top: 3px; font-family: 'HuiWen', serif; line-height: 1.6; }
+
+/* 肌理底图管理区 */
+.texture-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.tex-thumb {
+  aspect-ratio: 3/4;
+  border-radius: 5px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid transparent;
+  position: relative;
+  background: #eee;
+  transition: border-color .18s, transform .15s;
+}
+.tex-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tex-thumb:hover { transform: scale(1.04); }
+.tex-thumb.on { border-color: #3a6e8a; }
+.tex-thumb .del-btn {
+  display: none;
+  position: absolute; top: 3px; right: 3px;
+  background: rgba(0,0,0,.5); color: #fff;
+  border: none; border-radius: 50%;
+  width: 18px; height: 18px;
+  font-size: 10px; cursor: pointer;
+  align-items: center; justify-content: center;
+  line-height: 1;
+}
+.tex-thumb:hover .del-btn { display: flex; }
+.tex-add {
+  aspect-ratio: 3/4;
+  border-radius: 5px;
+  border: 1.5px dashed #ccc;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 3px;
+  font-size: 20px; color: #ccc;
+  cursor: pointer; position: relative;
+  background: #f0eeea; transition: border-color .18s;
+}
+.tex-add:hover { border-color: #3a6e8a; color: #3a6e8a; }
+.tex-add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.tex-add span { font-size: 10px; color: #ccc; }
+
+/* 随机按钮 */
+.btn-random {
+  width: 100%; padding: 8px;
+  border: 1.5px dashed #3a6e8a;
+  border-radius: 6px;
+  font-size: 11.5px; letter-spacing: .04em;
+  font-family: 'HuiWen', serif;
+  color: #3a6e8a; background: transparent;
+  cursor: pointer; transition: background .18s;
+}
+.btn-random:hover { background: #eef4f8; }
+
+.inp {
+  width: 100%; padding: 7px 10px;
+  border: 1px solid #ddd; border-radius: 6px;
+  font-size: 13px; font-family: 'HuiWen', serif;
+  color: #333; background: #f5f4f1;
+  resize: vertical; outline: none;
+  transition: border-color .18s;
+}
+.inp:focus { border-color: #3a6e8a; }
+
+.spd-row { display: flex; align-items: center; gap: 7px; }
+.spd-row > span { font-size: 10px; color: #ccc; font-family: 'HuiWen', serif; }
+.spd-row input[type=range] { flex: 1; accent-color: #3a6e8a; }
+.spd-num { font-size: 11px; color: #888; font-family: 'HuiWen', serif; min-width: 22px; text-align: right; }
+
+.btn {
+  width: 100%; padding: 9px;
+  border: none; border-radius: 6px;
+  font-size: 12px; letter-spacing: .04em;
+  font-family: 'HuiWen', serif;
+  cursor: pointer; transition: opacity .2s, transform .1s;
+}
+.btn:active { transform: scale(.97); }
+.btn-play { background: #2d6a88; color: #fff; }
+.btn-play:hover { opacity: .85; }
+.btn-save { background: #eee; color: #666; margin-top: -3px; }
+.btn-save:hover { background: #e0deda; }
+.btn-note { font-size: 10px; color: #ccc; text-align: center; font-family: 'HuiWen', serif; }
+
+/* ══ 右侧预览 ══ */
+.stage {
+  flex: 1; display: flex;
+  align-items: center; justify-content: center;
+  overflow: hidden; padding: 16px;
+}
+
+.scaler {
+  width: 1080px; height: 1440px;
+  flex-shrink: 0;
+  transform-origin: center center;
+}
+
+.card {
+  width: 1080px; height: 1440px;
+  position: relative; overflow: hidden;
+}
+
+.card-bg {
+  position: absolute; inset: 0; z-index: 1;
+}
+.card-bg img {
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+
+/* 空框提示（无照片时显示） */
+.photo-slot {
+  position: absolute;
+  left: 300px; top: 204px;
+  width: 485px; height: 637px;
+  z-index: 2; overflow: hidden;
+  cursor: pointer;
+}
+.photo-slot img {
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+.photo-slot.empty {
+  background: transparent;
+  border: none;
+}
+.photo-slot.empty .slot-hint { display: none; }
+.photo-slot.empty input {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer;
+}
+/* 隐藏file input（非空时） */
+.photo-slot:not(.empty) input { display: none; }
+
+/* 文字区 */
+.text-zone {
+  position: absolute;
+  left: 0; right: 0;
+  top: 841px; bottom: 0;
+  z-index: 4;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px;
+}
+
+/* 全部用汇文明朝体，字号与之前一致，颜色统一由 JS 注入 */
+.t-time {
+  font-family: 'HuiWen', serif;
+  font-size: 22px;
+  letter-spacing: .16em;
+  line-height: 1;
+}
+.t-main {
+  font-family: 'HuiWen', serif;
+  font-size: 40px;
+  letter-spacing: .12em;
+  line-height: 1.2;
+  text-align: center;
+}
+.t-sub {
+  font-family: 'HuiWen', serif;
+  font-size: 19px;
+  letter-spacing: .24em;
+  line-height: 1;
+}
+
+/* 光标已移除 */
+
+.btn-icon {
+  flex-shrink: 0;
+  width: 32px; height: 32px;
+  border: 1px solid #ddd; border-radius: 6px;
+  background: #f5f4f1; font-size: 15px;
+  cursor: pointer; transition: background .18s, border-color .18s;
+  display: flex; align-items: center; justify-content: center;
+}
+.btn-icon:hover { background: #eef4f8; border-color: #3a6e8a; }

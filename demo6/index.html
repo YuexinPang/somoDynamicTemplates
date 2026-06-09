@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>定格动画海报生成器 v3</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="app">
+  <div class="panel">
+
+    <!-- Tab 选择器 -->
+    <div class="card">
+      <h3>🎨 风格主题</h3>
+      <div class="tab-bar" id="tab-bar"></div>
+      <div style="margin-top:10px">
+        <label class="upload-btn" style="font-size:12px;padding:7px 0">
+          📂 替换底图（可选）
+          <input type="file" id="up-gallery" multiple accept="image/*" style="display:none">
+        </label>
+      </div>
+    </div>
+
+    <!-- 文字编辑 -->
+    <div class="card">
+      <h3>✍️ 手写文字</h3>
+      <div class="text-editor">
+        <div style="font-size:11px;font-weight:bold;margin-bottom:4px;color:#666">左上角小字</div>
+        <input id="tag-text" type="text" value="Happy:)"
+          style="width:100%;border:1.5px solid #ccc;border-radius:6px;padding:6px 8px;font-size:13px;font-family:inherit;outline:none;margin-bottom:8px"
+          onfocus="this.style.borderColor='#000'" onblur="this.style.borderColor='#ccc'">
+        <div style="font-size:11px;font-weight:bold;margin-bottom:4px;color:#666">主文字</div>
+        <textarea id="big-text" spellcheck="false">我不是等着得更好才被肯定
+而是我
+经在自己的轨道上好好地活着</textarea>
+        <p class="text-note">居中排版 · 单行文字自动拆成3行 · 或手动换行</p>
+        <div class="font-status ready" id="font-status">✓ 字体就绪</div>
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn" id="btn-apply">✓ 应用文字</button>
+        <button class="btn" id="btn-replay">↺ 重播</button>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- 画布区域 -->
+  <div class="canvas-area">
+    <div class="canvas-wrap">
+      <div class="layer layer-user"></div>
+      <div class="layer layer-mask"></div>
+      <div class="layer layer-decor"></div>
+      <div class="writing-layer">
+        <svg id="writing-svg" xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 1080 1440" width="100%" height="100%"></svg>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="./opentype.module.js"></script>
+<script src="./main.js?v=20260430h"></script>
+</body>
+</html>

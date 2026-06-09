@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>卡片模板生成器</title>
+  <!-- 思源黑体 Regular -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    @font-face {
+      font-family: 'HelveticaNowDisplay';
+      src: url('HelveticaNowDisplayMedium.ttf') format('truetype');
+      font-weight: 500;
+      font-style: normal;
+    }
+
+    /* ============ 基础样式 ============ */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    /* ============ 头部 ============ */
+    .header {
+      text-align: center;
+      padding: 40px 20px 20px;
+    }
+    .header h1 {
+      font-size: 28px;
+      font-weight: 600;
+      background: linear-gradient(135deg, #f5af19, #f12711, #e84393, #6c5ce7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 2px;
+    }
+    .header p {
+      margin-top: 8px;
+      color: #888;
+      font-size: 14px;
+    }
+
+    /* ============ 主布局 ============ */
+    .main-container {
+      display: flex;
+      gap: 36px;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 40px 60px;
+      align-items: flex-start;
+    }
+
+    /* ============ 左侧控制面板 ============ */
+    .control-panel {
+      width: 360px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .panel-section {
+      background: #16213e;
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid #1f3460;
+    }
+
+    .panel-section h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #a0b4d0;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-section h3 .icon { font-size: 18px; }
+
+    /* 主题选择器 */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .theme-option {
+      aspect-ratio: 3/4;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .theme-option:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+    .theme-option.active { border-color: #6c5ce7; box-shadow: 0 0 0 2px rgba(108,92,231,0.3); }
+    .theme-option .theme-label {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      text-align: center;
+      font-size: 10px;
+      padding: 3px;
+      background: rgba(0,0,0,0.5);
+      color: #fff;
+    }
+
+    /* 主题缩略图 */
+    .theme-sage { background: linear-gradient(180deg, #afb5af 50%, #85bdfb 50%); }
+    .theme-pink { background: linear-gradient(180deg, #f4eff3 50%, #f255a4 50%); }
+    .theme-cream { background: linear-gradient(180deg, #f4f0e4 50%, #ead4a7 50%); }
+    .theme-green { background: linear-gradient(180deg, #455335 50%, #9dad5a 50%); }
+
+    /* 图片上传 */
+    .upload-area {
+      border: 2px dashed #2a4070;
+      border-radius: 12px;
+      padding: 28px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: #0f1a30;
+    }
+    .upload-area:hover { border-color: #6c5ce7; background: #141f38; }
+    .upload-area .upload-icon { font-size: 36px; margin-bottom: 8px; }
+    .upload-area p { font-size: 13px; color: #6a7fa0; }
+    .upload-area .upload-hint { font-size: 11px; color: #4a5a70; margin-top: 4px; }
+    .upload-area.has-image { padding: 8px; }
+    .upload-area.has-image img {
+      width: 100%;
+      border-radius: 8px;
+      max-height: 180px;
+      object-fit: cover;
+    }
+
+    input[type="file"] { display: none; }
+
+    /* 播放按钮 */
+    .btn-play {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid #3a5080;
+      background: transparent;
+      color: #6a7fa0;
+      font-size: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: all 0.25s ease;
+      flex-shrink: 0;
+    }
+    .btn-play:hover {
+      border-color: #6c5ce7;
+      color: #a78bfa;
+      background: rgba(108, 92, 231, 0.1);
+    }
+
+    /* 文字输入 */
+    .input-group { margin-bottom: 14px; }
+    .input-group:last-child { margin-bottom: 0; }
+    .input-group label {
+      display: block;
+      font-size: 12px;
+      color: #6a7fa0;
+      margin-bottom: 6px;
+    }
+    .input-group input,
+    .input-group textarea {
+      width: 100%;
+      padding: 10px 14px;
+      background: #0f1a30;
+      border: 1px solid #2a4070;
+      border-radius: 8px;
+      color: #e0e0e0;
+      font-size: 14px;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+    .input-group input:focus,
+    .input-group textarea:focus {
+      outline: none;
+      border-color: #6c5ce7;
+    }
+    .input-group textarea { resize: vertical; min-height: 60px; }
+
+    /* 操作按钮 */
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+    }
+    .btn {
+      flex: 1;
+      padding: 12px 0;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #6c5ce7, #a855f7);
+      color: #fff;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(108,92,231,0.4); }
+    .btn-secondary {
+      background: #1f3460;
+      color: #a0b4d0;
+    }
+    .btn-secondary:hover { background: #2a4070; }
+
+    /* ============ 右侧预览区 ============ */
+    .preview-area {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .card-wrapper {
+      position: relative;
+      filter: drop-shadow(0 20px 60px rgba(0,0,0,0.5));
+      /* 尺寸由 JS 动态计算，与左侧面板等高 */
+    }
+
+    /* ============ 卡片画布 ============ */
+    .card-canvas {
+      width: 1080px;
+      height: 1440px;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      /* 缩放比例由 JS 动态设置 */
+      transform-origin: top left;
+    }
+
+    /* 卡片上半部分 */
+    .card-top {
+      width: 1080px;
+      height: 720px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 60px 60px 40px;
+    }
+
+    .card-title {
+      font-family: 'HelveticaNowDisplay';
+      font-weight: 500;
+      font-size: 24px;
+      letter-spacing: 0;
+      margin-bottom: 18px;
+      z-index: 2;
+    }
+
+    .card-frame {
+      width: 300px;
+      height: 180px;
+      z-index: 2;
+      position: relative;
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+    .card-frame img {
+      /* 尺寸和位置由 JS 居中裁切动态计算 */
+      position: absolute;
+      object-fit: cover;
+    }
+
+    .card-text {
+      text-align: center;
+      z-index: 2;
+      font-family: 'Helvetica Neue', 'Noto Sans SC', sans-serif;
+      font-weight: 400;
+      font-size: 24px;
+      line-height: 36px;
+      letter-spacing: 0;
+    }
+
+    /* ============ 雨滴下落动效（逐字） ============ */
+    @keyframes raindrop {
+      0% {
+        opacity: 0;
+        transform: translateY(-50px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .rain-char {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(-50px);
+    }
+    .rain-char.rain-fall {
+      animation: raindrop 1.2s ease-out forwards;
+    }
+
+    /* 装饰性背景图案 - 通过伪元素 */
+    .card-top .bg-pattern {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 1;
+    }
+
+    /* 星星装饰容器 */
+    .stars-decoration {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 720px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* 卡片下半部分 */
+    .card-bottom {
+      width: 1080px;
+      height: 720px;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    /* 图片容器：1048×688 居中于 1080×720 */
+    .card-bottom .img-container {
+      width: 1048px;
+      height: 688px;
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      overflow: hidden;
+    }
+    .card-bottom img {
+      /* 尺寸和位置由 JS 居中裁切动态计算 */
+      position: absolute;
+      object-fit: cover;
+    }
+    .card-bottom .placeholder-img {
+      width: 1048px;
+      height: 688px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      color: #999;
+      flex-shrink: 0;
+    }
+
+    /* ============ 主题1: 理光 (sage) ============ */
+    .theme-sage-card .card-top { background: #afb5af; }
+    .theme-sage-card .card-title { color: #fbfbfb; }
+    .theme-sage-card .card-frame {
+      border: 24px solid #85bdfb;
+      background: rgba(133,189,251,0.08);
+    }
+    .theme-sage-card .card-text { color: #fbfbfb; }
+    .theme-sage-card .card-bottom { background: #85bdfb; }
+    .theme-sage-card .card-bottom .placeholder-img { background: rgba(133,189,251,0.3); }
+
+    /* ============ 主题2: 多巴胺 (pink) ============ */
+    .theme-pink-card .card-top { background: #f4eff3; }
+    .theme-pink-card .card-top .bg-pattern {
+      background:
+        repeating-linear-gradient(45deg, transparent, transparent 46px, rgba(242,85,164,0.5) 46px, rgba(242,85,164,0.5) 48px),
+        repeating-linear-gradient(-45deg, transparent, transparent 46px, rgba(242,85,164,0.5) 46px, rgba(242,85,164,0.5) 48px);
+    }
+    .theme-pink-card .card-title { color: #f255a4; }
+    .theme-pink-card .card-frame {
+      border: 24px solid #f255a4;
+      background: rgba(242,85,164,0.05);
+    }
+    .theme-pink-card .card-text { color: #f255a4; }
+    .theme-pink-card .card-bottom { background: #f255a4; }
+    .theme-pink-card .card-bottom .placeholder-img { background: rgba(242,85,164,0.3); }
+
+    /* ============ 主题3: CCD (cream) ============ */
+    .theme-cream-card .card-top { background: #f4f0e4; }
+    .theme-cream-card .card-title { color: #80544d; }
+    .theme-cream-card .card-frame {
+      border: 24px solid #ead4a7;
+      background: rgba(234,212,167,0.1);
+    }
+    .theme-cream-card .card-text { color: #80544d; }
+    .theme-cream-card .card-bottom { background: #ead4a7; }
+    .theme-cream-card .card-bottom .placeholder-img { background: rgba(234,212,167,0.3); }
+    .theme-cream-card .stars-decoration { display: block; }
+
+    /* ============ 主题4: 天地之间 (green) ============ */
+    .theme-green-card .card-top { background: #455335; }
+    .theme-green-card .card-top .bg-pattern {
+      background: repeating-linear-gradient(90deg, transparent, transparent 20px, rgba(157,173,90,0.25) 20px, rgba(157,173,90,0.25) 22px);
+    }
+    .theme-green-card .card-title { color: #9dad5a; }
+    .theme-green-card .card-frame {
+      border: 24px solid #9dad5a;
+      background: rgba(157,173,90,0.1);
+    }
+    .theme-green-card .card-text { color: #9dad5a; }
+    .theme-green-card .card-bottom { background: #9dad5a; }
+    .theme-green-card .card-bottom .placeholder-img { background: rgba(157,173,90,0.3); }
+
+    /* ============ 导出提示 ============ */
+    .toast {
+      position: fixed;
+      top: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: #2d3748;
+      color: #fff;
+      padding: 12px 28px;
+      border-radius: 10px;
+      font-size: 14px;
+      z-index: 999;
+      transition: transform 0.4s ease;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ============ 响应式 ============ */
+    @media (max-width: 900px) {
+      .main-container { flex-direction: column; align-items: center; padding: 20px; }
+      .control-panel { width: 100%; max-width: 420px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>卡片模板生成器</h1>
+  <p>上传图片、编辑文字，一键生成精美卡片</p>
+</div>
+
+<div class="main-container">
+  <!-- 左侧控制面板 -->
+  <div class="control-panel">
+
+    <!-- 风格选择 -->
+    <div class="panel-section">
+      <h3><span class="icon">🎨</span> Style</h3>
+      <div class="theme-grid">
+        <div class="theme-option theme-sage active" data-theme="sage" onclick="selectTheme('sage')">
+          <span class="theme-label">理光</span>
+        </div>
+        <div class="theme-option theme-pink" data-theme="pink" onclick="selectTheme('pink')">
+          <span class="theme-label">多巴胺</span>
+        </div>
+        <div class="theme-option theme-cream" data-theme="cream" onclick="selectTheme('cream')">
+          <span class="theme-label">CCD</span>
+        </div>
+        <div class="theme-option theme-green" data-theme="green" onclick="selectTheme('green')">
+          <span class="theme-label">天地之间</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图片上传 -->
+    <div class="panel-section">
+      <h3><span class="icon">📷</span> Photo</h3>
+      <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">🖼️</div>
+        <p>点击或拖拽上传图片</p>
+        <p class="upload-hint">支持 JPG / PNG / WEBP</p>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" onchange="handleImageUpload(event)">
+    </div>
+
+    <!-- 文字编辑 -->
+    <div class="panel-section">
+      <h3 style="justify-content:space-between;">
+        <span style="display:flex;align-items:center;gap:8px;"><span class="icon">✏️</span> Text</span>
+        <button class="btn-play" onclick="triggerRaindrop()" title="播放文字动效">▶</button>
+      </h3>
+      <div class="input-group">
+        <label>英文单词</label>
+        <input type="text" id="titleInput" value="Apple" placeholder="输入标题文字" oninput="updatePreview()">
+      </div>
+      <div class="input-group">
+        <label>第一行文字</label>
+        <input type="text" id="line1Input" value="有时候，人生就可以就这么简单" placeholder="输入第一行文字" oninput="updatePreview()">
+      </div>
+      <div class="input-group">
+        <label>第二行文字</label>
+        <input type="text" id="line2Input" value="一个梦，让一个记忆回来了，然后一切都变了" placeholder="输入第二行文字" oninput="updatePreview()">
+      </div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="panel-section">
+      <div class="action-buttons">
+        <button class="btn btn-secondary" onclick="resetAll()">重置</button>
+        <button class="btn btn-primary" onclick="exportCard()">导出图片</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 右侧预览区 -->
+  <div class="preview-area">
+    <div class="card-wrapper">
+      <div class="card-canvas theme-sage-card" id="cardCanvas">
+        <!-- 上半部分 -->
+        <div class="card-top">
+          <div class="bg-pattern"></div>
+          <!-- 星星装饰 (仅cream主题可见) -->
+          <div class="stars-decoration" id="starsDecoration"></div>
+          <div class="card-title" id="cardTitle">Apple</div>
+          <div class="card-frame" id="cardFrame">
+            <img id="frameImg" src="" alt="" style="display:none;">
+            <span id="framePlaceholder" style="display:none;"></span>
+          </div>
+          <div class="card-text" id="cardText">
+            <div id="cardLine1">有时候，人生就可以就这么简单</div>
+            <div id="cardLine2">一个梦，让一个记忆回来了，然后一切都变了</div>
+          </div>
+        </div>
+        <!-- 下半部分 -->
+        <div class="card-bottom" id="cardBottom">
+          <div class="placeholder-img" id="bottomPlaceholder">
+            <span></span>
+          </div>
+          <div class="img-container" id="bottomImgContainer" style="display:none;">
+            <img id="bottomImg" src="" alt="">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 提示 -->
+<div class="toast" id="toast"></div>
+
+<!-- html2canvas CDN -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<!-- smartcrop.js - 智能主体检测裁切 -->
+<script src="https://cdn.jsdelivr.net/npm/smartcrop@2.0.5/smartcrop.min.js"></script>
+
+<script>
+  // ========== 状态 ==========
+  var currentTheme = 'sage';
+  var uploadedImageURL = '';
+
+  // ========== 主题切换 ==========
+  function selectTheme(theme) {
+    currentTheme = theme;
+    // 更新选中态
+    document.querySelectorAll('.theme-option').forEach(el => el.classList.remove('active'));
+    document.querySelector(`[data-theme="${theme}"]`).classList.add('active');
+    // 更新卡片样式
+    const card = document.getElementById('cardCanvas');
+    card.className = 'card-canvas theme-' + theme + '-card';
+    // 更新星星
+    renderStars();
+    // 触发雨滴动效
+    triggerRaindrop();
+  }
+
+  // ========== 图片上传 ==========
+  function handleImageUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      uploadedImageURL = ev.target.result;
+      // 更新上传区预览
+      const area = document.getElementById('uploadArea');
+      area.innerHTML = `<img src="${uploadedImageURL}" alt="preview">`;
+      area.classList.add('has-image');
+      // 更新卡片
+      updateCardImage();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // 拖拽上传
+  const uploadArea = document.getElementById('uploadArea');
+  uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.style.borderColor = '#6c5ce7'; });
+  uploadArea.addEventListener('dragleave', () => { uploadArea.style.borderColor = ''; });
+  uploadArea.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadArea.style.borderColor = '';
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+      document.getElementById('fileInput').files = e.dataTransfer.files;
+      handleImageUpload({ target: { files: [file] } });
+    }
+  });
+
+  // ========== 综合主体分析（颜色显著性 + 深度/尺度感知） ==========
+  function analyzeSubject(img) {
+    const AW = 200;
+    const AH = Math.round(AW * img.naturalHeight / img.naturalWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = AW;
+    canvas.height = AH;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, AW, AH);
+    const data = ctx.getImageData(0, 0, AW, AH).data;
+    const total = AW * AH;
+
+    // ====== A. 亮度图（供深度分析用）======
+    const lum = new Float32Array(total);
+    for (let i = 0; i < total; i++) {
+      const idx = i * 4;
+      lum[i] = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+    }
+
+    // ====== B. 颜色显著性 ======
+    // B1. 色彩直方图 → 稀有度
+    const colorBins = new Float32Array(512);
+    const pixelBin = new Uint16Array(total);
+    for (let i = 0; i < total; i++) {
+      const idx = i * 4;
+      const bin = (Math.min(7, data[idx] >> 5)) * 64
+               + (Math.min(7, data[idx + 1] >> 5)) * 8
+               + (Math.min(7, data[idx + 2] >> 5));
+      colorBins[bin]++;
+      pixelBin[i] = bin;
+    }
+    const rarity = new Float32Array(512);
+    let maxRarity = 0;
+    for (let i = 0; i < 512; i++) {
+      rarity[i] = colorBins[i] > 0 ? total / colorBins[i] : 0;
+      if (rarity[i] > maxRarity) maxRarity = rarity[i];
+    }
+    if (maxRarity > 0) for (let i = 0; i < 512; i++) rarity[i] /= maxRarity;
+
+    // B2. 全图平均色
+    let avgR = 0, avgG = 0, avgB = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      avgR += data[i]; avgG += data[i + 1]; avgB += data[i + 2];
+    }
+    avgR /= total; avgG /= total; avgB /= total;
+
+    // ====== C. 深度/尺度感知 ======
+    // C1. 清晰度图（Laplacian 近似 — 局部亮度方差）
+    //     清晰=前景主体，模糊=背景
+    const sharpness = new Float32Array(total);
+    let maxSharp = 0;
+    for (let y = 1; y < AH - 1; y++) {
+      for (let x = 1; x < AW - 1; x++) {
+        const pi = y * AW + x;
+        // Laplacian: 4*center - up - down - left - right
+        const lap = Math.abs(
+          4 * lum[pi] - lum[pi - AW] - lum[pi + AW] - lum[pi - 1] - lum[pi + 1]
+        );
+        sharpness[pi] = lap;
+        if (lap > maxSharp) maxSharp = lap;
+      }
+    }
+    // 归一化
+    if (maxSharp > 0) for (let i = 0; i < total; i++) sharpness[i] /= maxSharp;
+
+    // C2. 纹理丰富度（5×5 邻域亮度标准差）
+    //     纹理丰富 = 有细节的实体物 = 前景
+    const texture = new Float32Array(total);
+    let maxTex = 0;
+    const R = 2; // 半径
+    for (let y = R; y < AH - R; y++) {
+      for (let x = R; x < AW - R; x++) {
+        let sum = 0, sum2 = 0, cnt = 0;
+        for (let dy = -R; dy <= R; dy++) {
+          for (let dx = -R; dx <= R; dx++) {
+            const v = lum[(y + dy) * AW + (x + dx)];
+            sum += v;
+            sum2 += v * v;
+            cnt++;
+          }
+        }
+        const mean = sum / cnt;
+        const variance = sum2 / cnt - mean * mean;
+        const std = Math.sqrt(Math.max(0, variance));
+        const pi = y * AW + x;
+        texture[pi] = std;
+        if (std > maxTex) maxTex = std;
+      }
+    }
+    if (maxTex > 0) for (let i = 0; i < total; i++) texture[i] /= maxTex;
+
+    // C3. 边缘密度（Sobel 梯度幅值）
+    const edges = new Float32Array(total);
+    let maxEdge = 0;
+    for (let y = 1; y < AH - 1; y++) {
+      for (let x = 1; x < AW - 1; x++) {
+        const pi = y * AW + x;
+        // Sobel X
+        const gx = -lum[(y-1)*AW+(x-1)] + lum[(y-1)*AW+(x+1)]
+                  - 2*lum[y*AW+(x-1)] + 2*lum[y*AW+(x+1)]
+                  - lum[(y+1)*AW+(x-1)] + lum[(y+1)*AW+(x+1)];
+        // Sobel Y
+        const gy = -lum[(y-1)*AW+(x-1)] - 2*lum[(y-1)*AW+x] - lum[(y-1)*AW+(x+1)]
+                  + lum[(y+1)*AW+(x-1)] + 2*lum[(y+1)*AW+x] + lum[(y+1)*AW+(x+1)];
+        const mag = Math.sqrt(gx * gx + gy * gy);
+        edges[pi] = mag;
+        if (mag > maxEdge) maxEdge = mag;
+      }
+    }
+    if (maxEdge > 0) for (let i = 0; i < total; i++) edges[i] /= maxEdge;
+
+    // ====== D. 综合显著性评分 ======
+    const saliencyMap = new Float32Array(total);
+    let maxSal = 0;
+
+    for (let y = 0; y < AH; y++) {
+      for (let x = 0; x < AW; x++) {
+        const pi = y * AW + x;
+        const idx = pi * 4;
+        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+
+        // 颜色维度
+        const colorDist = Math.sqrt(
+          (r - avgR) ** 2 + (g - avgG) ** 2 + (b - avgB) ** 2
+        ) / 441.67;
+        const cmax = Math.max(r, g, b), cmin = Math.min(r, g, b);
+        const sat = cmax === 0 ? 0 : (cmax - cmin) / cmax;
+        const rare = rarity[pixelBin[pi]];
+        const warmth = Math.max(0, (r - b) / 255) * 0.5
+                     + Math.max(0, (r + g - 2 * b) / 510) * 0.5;
+
+        // 深度/尺度维度
+        const sharp = sharpness[pi];
+        const tex = texture[pi];
+        const edge = edges[pi];
+        // 深度综合分 = 清晰度 + 纹理 + 边缘
+        const depth = sharp * 0.35 + tex * 0.35 + edge * 0.3;
+
+        // 最终综合：颜色类 55% + 深度类 45%
+        const s = (rare * 0.30 + colorDist * 0.20 + sat * 0.15 + warmth * 0.10) * 0.55
+                + depth * 0.45;
+
+        saliencyMap[pi] = s;
+        if (s > maxSal) maxSal = s;
+      }
+    }
+
+    // ====== E. 取高显著性区域的加权重心（主体定位，供下方大图用）======
+    const threshold = maxSal * 0.6;
+    let sumW = 0, sumWX = 0, sumWY = 0;
+    for (let y = 0; y < AH; y++) {
+      for (let x = 0; x < AW; x++) {
+        const s = saliencyMap[y * AW + x];
+        if (s < threshold) continue;
+        const w = s * s * s;
+        sumW += w;
+        sumWX += w * x;
+        sumWY += w * y;
+      }
+    }
+
+    // ====== F. 最鲜艳区域重心（供上方相框用）======
+    //    纯粹以饱和度 + 色彩丰富度定位，找画面中色彩最浓烈的点
+    const vibrancyMap = new Float32Array(total);
+    let maxVib = 0;
+    for (let y = 0; y < AH; y++) {
+      for (let x = 0; x < AW; x++) {
+        const pi = y * AW + x;
+        const idx = pi * 4;
+        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+
+        const cmax = Math.max(r, g, b), cmin = Math.min(r, g, b);
+        const chroma = cmax - cmin; // 色度（0~255）
+        const sat = cmax === 0 ? 0 : chroma / cmax; // 饱和度
+
+        // 亮度适中加分（太暗/太亮的色彩不鲜艳）
+        const lightness = (cmax + cmin) / 2;
+        const lightBoost = 1 - Math.abs(lightness - 128) / 128; // 128时=1，0/255时=0
+
+        // 色彩纯度：远离灰色轴
+        const colorDist = Math.sqrt(
+          (r - avgR) ** 2 + (g - avgG) ** 2 + (b - avgB) ** 2
+        ) / 441.67;
+
+        // 鲜艳度 = 饱和度 × 色度 × 亮度适中 + 与均色差异
+        const v = sat * 0.35 + (chroma / 255) * 0.30 + lightBoost * 0.15 + colorDist * 0.20;
+        vibrancyMap[pi] = v;
+        if (v > maxVib) maxVib = v;
+      }
+    }
+
+    // 取 top 鲜艳像素的加权重心
+    const vibThreshold = maxVib * 0.7; // 较高阈值，聚焦最鲜艳区域
+    let vSumW = 0, vSumWX = 0, vSumWY = 0;
+    for (let y = 0; y < AH; y++) {
+      for (let x = 0; x < AW; x++) {
+        const v = vibrancyMap[y * AW + x];
+        if (v < vibThreshold) continue;
+        const w = v * v * v * v; // 四次方权重，极度聚焦最鲜艳点
+        vSumW += w;
+        vSumWX += w * x;
+        vSumWY += w * y;
+      }
+    }
+
+    return {
+      // 主体重心（下方大图用）
+      cx: sumW > 0 ? sumWX / sumW / AW : 0.5,
+      cy: sumW > 0 ? sumWY / sumW / AH : 0.5,
+      // 最鲜艳区域重心（上方相框用）
+      vibCX: vSumW > 0 ? vSumWX / vSumW / AW : 0.5,
+      vibCY: vSumW > 0 ? vSumWY / vSumW / AH : 0.5,
+    };
+  }
+
+  function updateCardImage() {
+    if (!uploadedImageURL) return;
+
+    // 显示元素
+    document.getElementById('bottomPlaceholder').style.display = 'none';
+    document.getElementById('bottomImgContainer').style.display = 'block';
+    document.getElementById('framePlaceholder').style.display = 'none';
+    document.getElementById('frameImg').style.display = 'block';
+
+    const frameImg = document.getElementById('frameImg');
+    const bottomImg = document.getElementById('bottomImg');
+
+    const img = new Image();
+    img.onerror = function(e) {
+      console.error('[updateCardImage] 图片加载失败:', e, uploadedImageURL.substring(0, 80));
+    };
+    img.onload = function() {
+      const natW = img.naturalWidth;
+      const natH = img.naturalHeight;
+      console.log('[updateCardImage] 图片加载成功, 尺寸:', natW, 'x', natH);
+
+      // ---- 下半部分：cover 缩放 + 纵向/横向居中 ----
+      const BOT_W = 1048, BOT_H = 688;
+      const scaleX = BOT_W / natW;
+      const scaleY = BOT_H / natH;
+      const coverScale = Math.max(scaleX, scaleY);
+      const renderW = natW * coverScale;
+      const renderH = natH * coverScale;
+
+      // 居中裁切
+      const botLeft = (BOT_W - renderW) / 2;
+      const botTop  = (BOT_H - renderH) / 2;
+
+      bottomImg.src = uploadedImageURL;
+      bottomImg.style.width  = renderW + 'px';
+      bottomImg.style.height = renderH + 'px';
+      bottomImg.style.left   = botLeft + 'px';
+      bottomImg.style.top    = botTop  + 'px';
+
+      // ---- 上半部分小框：同比例，显示图片中央对应的 300×180 区域 ----
+      const FRM_W = 300, FRM_H = 180;
+      // 使用与底部完全相同的 coverScale，不额外放大/缩小
+      const frmRenderW = natW * coverScale;
+      const frmRenderH = natH * coverScale;
+      // 居中：让图片中心对齐小框中心
+      const frmLeft = (FRM_W - frmRenderW) / 2;
+      const frmTop  = (FRM_H - frmRenderH) / 2;
+
+      frameImg.src = uploadedImageURL;
+      frameImg.style.width  = frmRenderW + 'px';
+      frameImg.style.height = frmRenderH + 'px';
+      frameImg.style.left   = frmLeft + 'px';
+      frameImg.style.top    = frmTop  + 'px';
+      frameImg.style.transform = 'none';
+    };
+    img.src = uploadedImageURL;
+  }
+
+  // ========== 雨滴下落动效（逐字随机） ==========
+  let raindropTimer = null;
+
+  // 将文字拆成单个 <span class="rain-char">，返回所有 span
+  function splitToChars(el, text) {
+    el.innerHTML = '';
+    const chars = [];
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === ' ') {
+        // 空格保留为普通文本节点，不加动画
+        el.appendChild(document.createTextNode(' '));
+      } else {
+        const span = document.createElement('span');
+        span.className = 'rain-char';
+        span.textContent = ch;
+        el.appendChild(span);
+        chars.push(span);
+      }
+    }
+    return chars;
+  }
+
+  function triggerRaindrop() {
+    clearTimeout(raindropTimer);
+
+    const titleText = document.getElementById('titleInput').value || 'Apple';
+    const line1Text = document.getElementById('line1Input').value;
+    const line2Text = document.getElementById('line2Input').value;
+
+    // 拆字
+    const titleChars = splitToChars(document.getElementById('cardTitle'), titleText);
+    const line1Chars = splitToChars(document.getElementById('cardLine1'), line1Text);
+    const line2Chars = splitToChars(document.getElementById('cardLine2'), line2Text);
+
+    // 所有字符收集，分组标记基础延迟
+    // 标题先落 → 第一行 → 第二行，每组内部随机，5秒内完成
+    const groups = [
+      { chars: titleChars, baseDelay: 0 },
+      { chars: line1Chars, baseDelay: 1.2 },
+      { chars: line2Chars, baseDelay: 2.4 },
+    ];
+
+    let maxDelay = 0;
+
+    groups.forEach(function(group) {
+      const count = group.chars.length;
+      if (count === 0) return;
+
+      // 为每个字生成随机延迟（在组基础延迟上浮动）
+      // 模拟雨滴：不均匀散落，有快有慢
+      group.chars.forEach(function(span, i) {
+        // 随机偏移 0 ~ 1s，加上轻微顺序因子
+        const orderFactor = (i / count) * 0.3;
+        const randomOffset = Math.random() * 0.8;
+        const delay = group.baseDelay + orderFactor + randomOffset;
+        // 动画时长 1.0s ~ 1.4s
+        const duration = 1.0 + Math.random() * 0.4;
+
+        span.style.animationDelay = delay.toFixed(3) + 's';
+        span.style.animationDuration = duration.toFixed(3) + 's';
+        span.classList.add('rain-fall');
+
+        if (delay + duration > maxDelay) maxDelay = delay + duration;
+      });
+    });
+
+    // 动画全部结束后，移除 rain-char class 恢复普通文本（防止影响布局/导出）
+    raindropTimer = setTimeout(function() {
+      document.querySelectorAll('.rain-char').forEach(function(span) {
+        span.classList.remove('rain-char', 'rain-fall');
+        span.style.animationDelay = '';
+        span.style.animationDuration = '';
+      });
+    }, (maxDelay + 0.1) * 1000);
+  }
+
+  // ========== 文字更新 ==========
+  function updatePreview() {
+    document.getElementById('cardTitle').textContent = document.getElementById('titleInput').value || 'Apple';
+    document.getElementById('cardLine1').textContent = document.getElementById('line1Input').value;
+    document.getElementById('cardLine2').textContent = document.getElementById('line2Input').value;
+  }
+
+  // ========== 星星装饰 ==========
+  function renderStars() {
+    const container = document.getElementById('starsDecoration');
+    container.innerHTML = '';
+    if (currentTheme !== 'cream') return;
+    // 使用 stars.svg，缩小到 900px 宽，水平和相框垂直居中
+    const svgW = 1000;
+    const frame = document.getElementById('cardFrame');
+    const frameCY = frame.offsetTop + frame.offsetHeight / 2;
+    const svgH = svgW * (169.57 / 1168.03);
+    const img = document.createElement('img');
+    img.src = 'stars.svg';
+    img.style.cssText = `
+      position: absolute;
+      left: ${(1080 - svgW) / 2}px;
+      top: ${frameCY - svgH / 2}px;
+      width: ${svgW}px;
+      height: auto;
+      pointer-events: none;
+    `;
+    container.appendChild(img);
+  }
+
+  // ========== 重置 ==========
+  function resetAll() {
+    document.getElementById('titleInput').value = 'Apple';
+    document.getElementById('line1Input').value = '有时候，人生就可以就这么简单';
+    document.getElementById('line2Input').value = '一个梦，让一个记忆回来了，然后一切都变了';
+    uploadedImageURL = '';
+    // 重置上传区
+    const area = document.getElementById('uploadArea');
+    area.classList.remove('has-image');
+    area.innerHTML = `
+      <div class="upload-icon">🖼️</div>
+      <p>点击或拖拽上传图片</p>
+      <p class="upload-hint">支持 JPG / PNG / WEBP</p>
+    `;
+    // 重置卡片
+    document.getElementById('frameImg').style.display = 'none';
+    document.getElementById('framePlaceholder').style.display = '';
+    document.getElementById('bottomImgContainer').style.display = 'none';
+    document.getElementById('bottomPlaceholder').style.display = '';
+    updatePreview();
+    selectTheme('sage');
+  }
+
+  // ========== 导出 ==========
+  function exportCard() {
+    showToast('正在生成图片...');
+    const card = document.getElementById('cardCanvas');
+    // 导出前清除动画残留，确保文字可见
+    clearTimeout(raindropTimer);
+    document.querySelectorAll('.rain-char').forEach(function(span) {
+      span.classList.remove('rain-char', 'rain-fall');
+      span.style.animationDelay = '';
+      span.style.animationDuration = '';
+    });
+    // 临时移除缩放以获得 1080×1440 原始尺寸
+    const originalTransform = card.style.transform;
+    card.style.transform = 'none';
+    html2canvas(card, {
+      scale: 1,
+      width: 1080,
+      height: 1440,
+      useCORS: true,
+      backgroundColor: null,
+      logging: false,
+    }).then(canvas => {
+      card.style.transform = originalTransform;
+      const link = document.createElement('a');
+      link.download = `card-${currentTheme}-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('图片已导出 (1080×1440) ✓');
+    }).catch(() => {
+      card.style.transform = originalTransform;
+      showToast('导出失败，请重试');
+    });
+  }
+
+  // ========== 提示 ==========
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  // ========== 预览缩放：与左侧面板等高 ==========
+  function syncPreviewSize() {
+    const panel = document.querySelector('.control-panel');
+    const wrapper = document.querySelector('.card-wrapper');
+    const canvas = document.getElementById('cardCanvas');
+    if (!panel || !wrapper || !canvas) return;
+
+    const panelHeight = panel.offsetHeight;
+    // 根据左侧面板高度计算缩放比例（卡片原始高度 1440px）
+    const scale = panelHeight / 1440;
+    const displayWidth = 1080 * scale;
+
+    canvas.style.transform = `scale(${scale})`;
+    wrapper.style.width = displayWidth + 'px';
+    wrapper.style.height = panelHeight + 'px';
+  }
+
+  // ========== 初始化 ==========
+  window.addEventListener('load', () => {
+    syncPreviewSize();
+    renderStars();
+    // 页面加载完毕后触发一次雨滴动效
+    setTimeout(triggerRaindrop, 300);
+  });
+  window.addEventListener('resize', () => {
+    syncPreviewSize();
+    if (currentTheme === 'cream') renderStars();
+  });
+</script>
+
+</body>
+</html>

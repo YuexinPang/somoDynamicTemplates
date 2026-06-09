@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>动态模板合集</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+      background: #111;
+      color: #fff;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ====== 顶部导航栏 ====== */
+    .navbar {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      padding: 0 20px;
+      height: 52px;
+      flex-shrink: 0;
+      background: rgba(20, 20, 24, 0.95);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      z-index: 100;
+    }
+
+    .navbar-brand {
+      font-size: 15px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.85);
+      margin-right: 24px;
+      white-space: nowrap;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+
+    .nav-tab {
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.4);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      position: relative;
+    }
+
+    .nav-tab:hover {
+      color: rgba(255,255,255,0.7);
+      background: rgba(255,255,255,0.06);
+    }
+
+    .nav-tab.active {
+      color: #fff;
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    .nav-tab .tab-index {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      line-height: 18px;
+      text-align: center;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.08);
+      font-size: 10px;
+      font-weight: 600;
+      margin-right: 6px;
+      vertical-align: middle;
+      color: rgba(255,255,255,0.35);
+    }
+
+    .nav-tab.active .tab-index {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+
+    /* ====== iframe 内容区 ====== */
+    .content-area {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .content-area iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #1a1a1a;
+    }
+
+    /* ====== 加载指示器 ====== */
+    .loader {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      transition: opacity 0.3s;
+    }
+
+    .loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid rgba(255,255,255,0.1);
+      border-top-color: rgba(255,255,255,0.6);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loader-text {
+      font-size: 13px;
+      color: rgba(255,255,255,0.35);
+    }
+
+    /* ====== 快捷键提示 ====== */
+    .shortcut-hint {
+      position: fixed;
+      bottom: 12px;
+      right: 16px;
+      font-size: 11px;
+      color: rgba(255,255,255,0.2);
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    .shortcut-hint kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 10px;
+      margin: 0 1px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航 -->
+  <nav class="navbar">
+    <div class="navbar-brand">✦ 动态模板合集</div>
+    <div class="nav-tabs" id="navTabs">
+      <button class="nav-tab active" data-index="0" onclick="switchDemo(0)">
+        <span class="tab-index">1</span>Dream Card
+      </button>
+      <button class="nav-tab" data-index="1" onclick="switchDemo(1)">
+        <span class="tab-index">2</span>海报编辑器
+      </button>
+      <button class="nav-tab" data-index="2" onclick="switchDemo(2)">
+        <span class="tab-index">3</span>卡片模板
+      </button>
+      <button class="nav-tab" data-index="3" onclick="switchDemo(3)">
+        <span class="tab-index">4</span>拍立得生成器
+      </button>
+      <button class="nav-tab" data-index="4" onclick="switchDemo(4)">
+        <span class="tab-index">5</span>摄影册卡片
+      </button>
+      <button class="nav-tab" data-index="5" onclick="switchDemo(5)">
+        <span class="tab-index">6</span>定格动画海报
+      </button>
+      <button class="nav-tab" data-index="6" onclick="switchDemo(6)">
+        <span class="tab-index">7</span>日记卡片
+      </button>
+    </div>
+  </nav>
+
+  <!-- 内容区 -->
+  <div class="content-area" id="contentArea">
+    <div class="loader" id="loader">
+      <div class="spinner"></div>
+      <div class="loader-text">加载中…</div>
+    </div>
+    <iframe id="demoFrame" src="demo1/index.html" onload="hideLoader()"></iframe>
+  </div>
+
+  <!-- 快捷键提示 -->
+  <div class="shortcut-hint">
+    <kbd>1</kbd>~<kbd>7</kbd> 快速切换
+  </div>
+
+  <script>
+    const DEMOS = [
+      { path: 'demo1/index.html',                  name: 'Dream Card' },
+      { path: 'demo2/poster-editor-standalone.html', name: '海报编辑器' },
+      { path: 'demo3/index.html',                  name: '卡片模板' },
+      { path: 'demo4/index.html',                  name: '拍立得生成器' },
+      { path: 'demo5/photo-card-split.html',       name: '摄影册卡片' },
+      { path: 'demo6/index.html',                  name: '定格动画海报' },
+      { path: 'demo7/index.html',                  name: '日记卡片' },
+    ];
+
+    let currentIndex = 0;
+
+    function switchDemo(index) {
+      if (index === currentIndex) return;
+      currentIndex = index;
+
+      // 更新 Tab 状态
+      document.querySelectorAll('.nav-tab').forEach((tab, i) => {
+        tab.classList.toggle('active', i === index);
+      });
+
+      // 显示加载指示器
+      showLoader();
+
+      // 切换 iframe
+      const frame = document.getElementById('demoFrame');
+      frame.src = DEMOS[index].path;
+    }
+
+    function showLoader() {
+      document.getElementById('loader').classList.remove('hidden');
+    }
+
+    function hideLoader() {
+      document.getElementById('loader').classList.add('hidden');
+    }
+
+    // 键盘快捷键：数字1-7切换
+    document.addEventListener('keydown', (e) => {
+      const num = parseInt(e.key);
+      if (num >= 1 && num <= 7) {
+        switchDemo(num - 1);
+      }
+    });
+  </script>
+
+</body>
+</html>

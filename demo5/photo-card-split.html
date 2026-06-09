@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>摄影册卡片生成器</title>
+<link rel="stylesheet" href="photo-card.css">
+</head>
+<body>
+
+<!-- ════ 左侧控件 ════ -->
+<aside class="panel">
+  <div class="panel-logo">
+    <span>📷</span>
+    <h1>摄影册生成器</h1>
+  </div>
+
+  <!-- 照片上传 -->
+  <div class="sec">
+    <label>照片</label>
+    <div class="upzone" id="upPhoto">
+      <input type="file" id="filePhoto" accept="image/*">
+      <div class="uico">🖼️</div>
+      <div class="utxt" id="photoLabel">点击或拖拽照片<br>JPG / PNG / WEBP</div>
+    </div>
+  </div>
+
+  <!-- 肌理底图 -->
+  <div class="sec">
+    <label>肌理底图</label>
+    <div class="texture-grid" id="texGrid">
+      <!-- 动态生成 -->
+      <div class="tex-add">
+        <input type="file" id="fileTexAdd" accept="image/*" multiple>
+        ＋
+        <span>添加底图</span>
+      </div>
+    </div>
+    <button class="btn-random" id="btnRandom">🔀 随机切换底图</button>
+  </div>
+
+  <!-- 时间 -->
+  <div class="sec">
+    <label>时间文字</label>
+    <div style="display:flex;gap:6px;align-items:center">
+      <input class="inp" id="iTime" type="text" value="" maxlength="20" style="flex:1">
+      <button class="btn-icon" id="btnAutoTime" title="自动获取当前时间">⏱</button>
+    </div>
+  </div>
+
+  <!-- 主文字 -->
+  <div class="sec">
+    <label>主文字</label>
+    <textarea class="inp" id="iMain" rows="2">咖啡，傍晚，想他</textarea>
+  </div>
+
+  <!-- 副文字 -->
+  <div class="sec">
+    <label>副文字（天气）</label>
+    <div style="display:flex;gap:6px;align-items:center">
+      <input class="inp" id="iSub" type="text" value="" maxlength="40" style="flex:1">
+      <button class="btn-icon" id="btnAutoWeather" title="自动获取当地天气">🌤</button>
+    </div>
+    <div id="weatherStatus" style="font-size:10px;color:#bbb;font-family:'HuiWen',serif;min-height:14px"></div>
+  </div>
+
+  <!-- 速度 -->
+  <div class="sec">
+    <label>打字速度</label>
+    <div class="spd-row">
+      <span>慢</span>
+      <input type="range" id="sSpeed" min="20" max="200" value="80">
+      <span>快</span>
+      <span class="spd-num" id="sNum">80</span>
+    </div>
+  </div>
+
+  <!-- 操作 -->
+  <div class="sec">
+    <button class="btn btn-play" id="btnPlay">▶ 重新播放动画</button>
+    <button class="btn btn-save" id="btnExport">⬇ 导出 PNG</button>
+    <div class="btn-note" id="expNote">联网后可导出高清 2x PNG</div>
+  </div>
+</aside>
+
+<!-- ════ 右侧预览 ════ -->
+<main class="stage" id="stage">
+  <div class="scaler" id="scaler">
+    <div class="card" id="card">
+
+      <!-- 底图 -->
+      <div class="card-bg">
+        <img id="bgImg" src="单框纸2.jpg" alt="底图">
+      </div>
+
+      <!-- 照片槽（默认空框） -->
+      <div class="photo-slot empty" id="photoSlot">
+        <input type="file" id="filePhotoSlot" accept="image/*">
+        <img id="photoImg" src="" alt="" style="display:none">
+        <div class="slot-hint">点击放入照片</div>
+      </div>
+
+      <!-- 文字 -->
+      <div class="text-zone">
+        <div class="t-time" id="dTime"></div>
+        <div class="t-main" id="dMain"></div>
+        <div class="t-sub"  id="dSub"></div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="photo-card.js"></script>
+</body>
+</html>

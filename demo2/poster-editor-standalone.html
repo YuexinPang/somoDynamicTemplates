@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>海报编辑器</title>
+  <style>
+    /* ===== 字体统一引用（所有字体文件均在 public/ 目录下） ===== */
+    @font-face {
+      font-family: 'BulletinTypewriter';
+      src: url('public/BulletinTypewriter.ttf') format('truetype');
+      font-style: normal; font-weight: 400; font-display: swap;
+    }
+    @font-face {
+      font-family: 'MFShuTiao';
+      src: url('public/MFShuTiaoShaoNian.otf') format('opentype');
+      font-style: normal; font-weight: 400; font-display: swap;
+    }
+    @font-face {
+      font-family: 'typeka';
+      src: url('public/TypekaMix-Regular.ttf') format('truetype');
+      font-style: normal; font-weight: 400; font-display: swap;
+    }
+    @font-face {
+      font-family: 'YouSheHaoShenTi';
+      src: url('public/YouSheHaoShenTi.ttf') format('truetype');
+      font-style: normal; font-weight: 400; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Hina Mincho';
+      src: url('public/Hina-Mincho-Regular.ttf') format('truetype');
+      font-style: normal; font-weight: 400; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Noto Sans SC';
+      src: url('public/NotoSansSC-Regular.ttf') format('truetype');
+      font-style: normal; font-weight: 400; font-display: swap;
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif; }
+    * { -webkit-font-smoothing: antialiased; }
+
+    @keyframes bubbleFly {
+      0%   { transform: translate(var(--start-dx), var(--start-dy)) scale(0.2); opacity: 0; }
+      20%  { opacity: 1; }
+      100% { transform: translate(0,0) scale(1); opacity: 1; }
+    }
+    @keyframes slideIn {
+      0%   { transform: translateX(var(--start-dx)) translateY(var(--start-dy)); opacity: 0; }
+      100% { transform: translateX(0) translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      0%   { opacity: 0; filter: blur(4px); }
+      100% { opacity: 1; filter: blur(0); }
+    }
+    @keyframes ricohCharIn {
+      0%   { opacity: 0; filter: blur(6px); }
+      100% { opacity: 1; filter: blur(0); }
+    }
+
+    @keyframes bounceIn {
+      0%   { transform: translate(var(--start-dx), var(--start-dy)) scale(0); opacity: 0; }
+      60%  { transform: translate(0,0) scale(1.2); opacity: 1; }
+      80%  { transform: scale(0.9); }
+      100% { transform: translate(0,0) scale(1); opacity: 1; }
+    }
+    @keyframes handwriteIn {
+      0%   { opacity: 0; }
+      8%   { opacity: 1; }
+      100% { opacity: 1; }
+    }
+    @keyframes ccdPop {
+      from { opacity: 0; }
+      to   { opacity: 0.9; }
+    }
+
+    /* ── 布局 ── */
+    #app {
+      width: 100vw; height: 100vh;
+      display: flex; background: #1c1c1e; overflow: hidden;
+    }
+
+    /* ── 左侧面板 ── */
+    #sidebar {
+      width: 240px; flex-shrink: 0; height: 100vh;
+      background: rgba(28,28,30,0.95);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(255,255,255,0.08);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    #sidebar-header {
+      padding: 18px 16px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .traffic-lights { display: flex; gap: 6px; }
+    .traffic-dot { width: 12px; height: 12px; border-radius: 50%; }
+    #sidebar-title { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.85); margin-left: 4px; }
+    #sidebar-content {
+      flex: 1; overflow-y: auto; padding: 18px 14px;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+    .section-label {
+      font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.3);
+      letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px;
+    }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+
+    /* 文字输入 */
+    .text-line-input {
+      width: 100%; padding: 10px 11px; box-sizing: border-box;
+      font-size: 12px; line-height: 1.7;
+      color: rgba(255,255,255,0.85);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; outline: none;
+      font-family: inherit;
+      margin-bottom: 6px;
+    }
+    .hint-text { margin-top: 5px; font-size: 10px; color: rgba(255,255,255,0.25); }
+
+    /* 重播按钮 */
+    #replay-btn {
+      display: flex; align-items: center; gap: 4px;
+      padding: 3px 8px; font-size: 10px; font-weight: 500;
+      color: rgba(255,255,255,0.45);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px; cursor: pointer; font-family: inherit;
+      transition: all 0.15s;
+    }
+    #replay-btn:hover { color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.12); }
+
+    /* 图片上传 */
+    #upload-label {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 8px; padding: 16px 10px;
+      background: rgba(255,255,255,0.04);
+      border: 1.5px dashed rgba(255,255,255,0.12);
+      border-radius: 10px; cursor: pointer; transition: all 0.15s;
+    }
+    #upload-label.drag-over { background: rgba(0,122,255,0.1); border-color: rgba(0,122,255,0.6); }
+    #upload-label.has-image { background: rgba(40,200,64,0.06); border-color: rgba(40,200,64,0.5); }
+    #upload-label span.upload-title { font-size: 11px; color: rgba(255,255,255,0.4); font-weight: 500; }
+    #upload-label span.upload-subtitle { font-size: 10px; color: rgba(255,255,255,0.2); }
+    #upload-label span.upload-success { font-size: 11px; color: #28c840; font-weight: 500; }
+    #upload-label span.upload-change { font-size: 10px; color: rgba(255,255,255,0.3); }
+    #image-preview-thumb {
+      width: 48px; height: 36px; border-radius: 6px;
+      background-size: cover; background-position: center;
+      border: 1px solid rgba(255,255,255,0.1);
+      display: none;
+    }
+
+    /* 风格选择 */
+    #style-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .style-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 10px 8px;
+      background: rgba(255,255,255,0.04);
+      border: 1.5px solid rgba(255,255,255,0.07);
+      border-radius: 10px; cursor: pointer; font-family: inherit;
+      transition: all 0.15s;
+    }
+    .style-btn:hover { background: rgba(255,255,255,0.07); }
+    .style-btn.active { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.3); }
+    .style-btn span { font-size: 10px; font-weight: 400; color: rgba(255,255,255,0.4); }
+    .style-btn.active span { font-weight: 600; color: rgba(255,255,255,0.9); }
+    .style-preview { width: 48px; height: 32px; border-radius: 6px; overflow: hidden; }
+
+    /* 分隔线 */
+    .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 0 -14px; }
+
+    /* 导出按钮 */
+    #export-btn {
+      width: 100%; padding: 10px; font-size: 12px; font-weight: 600;
+      color: #fff; background: #0a84ff;
+      border: none; border-radius: 10px; cursor: pointer;
+      font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 6px;
+      box-shadow: 0 2px 12px rgba(10,132,255,0.35); transition: all 0.15s;
+    }
+    #export-btn:disabled { background: #3a3a3c; box-shadow: none; cursor: not-allowed; }
+
+    /* ── 右侧预览 ── */
+    #preview-area {
+      flex: 1; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; overflow: hidden;
+    }
+    #canvas-wrapper {
+      height: 100%; aspect-ratio: 3/4; max-height: 100%;
+      position: relative; border-radius: 0; overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    #capture-canvas {
+      position: absolute; top: 0; left: 0;
+      width: 1080px; height: 1440px;
+      transform-origin: top left;
+      font-family: 'Hina Mincho', serif;
+      overflow: visible; border-radius: 0;
+    }
+
+    /* ── 海报内部分区 ── */
+    #bottom-half {
+      position: absolute; bottom: 0; left: 0;
+      width: 100%; height: 50%;
+      overflow: hidden;
+      border-top: none;
+      border-radius: 0;
+    }
+    #bottom-bg-img {
+      width: 100%; height: 100%;
+      background-size: 100%; background-position: 50% 50%; background-repeat: no-repeat;
+    }
+    #bottom-placeholder {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px; opacity: 0.2;
+    }
+    #bottom-top-text, #bottom-bottom-text {
+      position: absolute; left: 0; width: 100%; text-align: center;
+      font-family: 'typeka', sans-serif; font-style: normal; font-weight: 400;
+      font-size: 32px; letter-spacing: 4px;
+    }
+    #bottom-top-text { top: 40px; }
+    #bottom-bottom-text { bottom: 40px; }
+
+    #upper-half {
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 50%;
+      overflow: hidden; pointer-events: none;
+      z-index: 1;
+    }
+    #upper-half svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+    #text-layer {
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .char-el {
+      position: absolute;
+      line-height: 1; font-weight: 500;
+      pointer-events: none; user-select: none;
+      z-index: 20;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 左侧面板 -->
+  <div id="sidebar">
+    <div id="sidebar-header">
+      <div class="traffic-lights">
+        <div class="traffic-dot" style="background:#ff5f57"></div>
+        <div class="traffic-dot" style="background:#febc2e"></div>
+        <div class="traffic-dot" style="background:#28c840"></div>
+      </div>
+      <span id="sidebar-title">海报编辑器</span>
+    </div>
+
+    <div id="sidebar-content">
+      <!-- 文字 -->
+      <div>
+        <div class="section-header">
+          <div class="section-label">诗句文字</div>
+          <button id="replay-btn">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+            </svg>
+            播放
+          </button>
+        </div>
+        <input type="text" id="word-input" value="Green" placeholder="英文单词" style="width:100%;box-sizing:border-box;background:#2a2a2e;border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:8px 10px;color:#fff;font-size:13px;outline:none;margin-bottom:8px;font-family:inherit;" />
+        <input type="text" id="text-line1" class="text-line-input" value="把往事留在岸边" placeholder="第一行文字" />
+        <input type="text" id="text-line2" class="text-line-input" value="投身于蓝的失去方向的海" placeholder="第二行文字" />
+      </div>
+
+      <!-- 图片上传 -->
+      <div>
+        <div class="section-label">背景图片</div>
+        <label id="upload-label">
+          <input type="file" accept="image/*" id="file-input" style="display:none" />
+          <div id="image-preview-thumb"></div>
+          <svg id="upload-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          <span class="upload-title" id="upload-title">点击或拖入图片</span>
+          <span class="upload-subtitle" id="upload-subtitle">下半区背景</span>
+        </label>
+      </div>
+
+      <!-- 风格 -->
+      <div>
+        <div class="section-label">风格</div>
+        <div id="style-grid">
+          <button class="style-btn active" data-style="tiandi">
+            <div class="style-preview" style="background:#e8edf5">
+              <svg viewBox="0 0 48 32" width="48" height="32" fill="none">
+                <ellipse cx="24" cy="16" rx="18" ry="11" stroke="#34467d" stroke-width="1" stroke-opacity="0.6"/>
+              </svg>
+            </div>
+            <span>天地之间</span>
+          </button>
+          <button class="style-btn" data-style="ricoh">
+            <div class="style-preview" style="background:#f0f0ee">
+              <svg viewBox="0 0 48 32" width="48" height="32" fill="none">
+                <rect x="8" y="6" width="32" height="20" stroke="#111" stroke-width="1" stroke-opacity="0.6"/>
+                <line x1="8" y1="6" x2="13" y2="6" stroke="#111" stroke-width="2" stroke-opacity="0.8"/>
+                <line x1="8" y1="6" x2="8" y2="11" stroke="#111" stroke-width="2" stroke-opacity="0.8"/>
+                <line x1="40" y1="26" x2="35" y2="26" stroke="#111" stroke-width="2" stroke-opacity="0.8"/>
+                <line x1="40" y1="26" x2="40" y2="21" stroke="#111" stroke-width="2" stroke-opacity="0.8"/>
+              </svg>
+            </div>
+            <span>理光</span>
+          </button>
+          <button class="style-btn" data-style="ccd">
+            <div class="style-preview" style="background:#f5e6c8">
+              <svg viewBox="0 0 48 32" width="48" height="32" fill="none">
+                <circle cx="24" cy="16" r="10" stroke="#7a5c2e" stroke-width="1" stroke-opacity="0.5"/>
+                <circle cx="24" cy="16" r="5" stroke="#7a5c2e" stroke-width="1" stroke-opacity="0.4"/>
+                <circle cx="24" cy="16" r="2" fill="#7a5c2e" opacity="0.5"/>
+              </svg>
+            </div>
+            <span>CCD</span>
+          </button>
+          <button class="style-btn" data-style="dopamine">
+            <div class="style-preview" style="background:#fff0f8">
+              <svg viewBox="0 0 48 32" width="48" height="32" fill="none">
+                <circle cx="10" cy="12" r="7" fill="#ff6b9d" opacity="0.5"/>
+                <circle cx="28" cy="8" r="5" fill="#ffd93d" opacity="0.5"/>
+                <circle cx="38" cy="20" r="6" fill="#6bcb77" opacity="0.5"/>
+                <circle cx="16" cy="22" r="8" fill="#4d96ff" opacity="0.5"/>
+              </svg>
+            </div>
+            <span>多巴胺</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 导出 -->
+      <button id="export-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        导出 PNG
+      </button>
+    </div>
+  </div>
+
+  <!-- 右侧预览 -->
+  <div id="preview-area">
+    <div id="canvas-wrapper">
+      <div id="capture-canvas">
+        <!-- 下半区 -->
+        <div id="bottom-half">
+          <div id="bottom-bg-img"></div>
+          <div id="bottom-placeholder">🌊</div>
+          <div id="bottom-top-text">Memory</div>
+          <div id="bottom-bottom-text">Moment</div>
+        </div>
+        <!-- 上半区图形 -->
+        <div id="upper-half">
+          <svg id="graphic-svg" viewBox="0 0 1080 720" fill="none" overflow="hidden"></svg>
+        </div>
+        <!-- 文字层 -->
+        <div id="text-layer"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  常量 & 风格定义
+// ══════════════════════════════════════════════
+// 辅助：组合两行文字输入的值
+function getTextInputValue() {
+  const l1 = (document.getElementById('text-line1')?.value || '').trim();
+  const l2 = (document.getElementById('text-line2')?.value || '').trim();
+  return [l1, l2].filter(l => l.length > 0).join('\n');
+}
+
+// 天地之间专用：自动将文字拆成阶梯式多行（每行2~4字，带随机缩进）
+// 标点符号不出现在行首（遇到行首标点时，将其移到上一行末尾）
+function getTextInputAutoWrap() {
+  const l1 = (document.getElementById('text-line1')?.value || '').trim();
+  const l2 = (document.getElementById('text-line2')?.value || '').trim();
+  const allText = (l1 + l2).replace(/[\s\u3000]/g, '');
+  if (!allText) return '';
+  const chars = Array.from(allText);
+  const total = chars.length;
+
+  // 标点符号集合（不应出现在行首的字符）
+  const isPunct = ch => /[，。！？；、,\.!\?;：:""''》）】\u201d\u2019\u300b\uff09\u3011\u2026]/.test(ch);
+
+  // 目标行数 3~5 行，根据总字数计算每行平均字数
+  const targetLines = Math.max(3, Math.min(5, Math.round(total / 4)));
+  const avgPerLine = Math.ceil(total / targetLines);
+
+  const lines = [];
+  let pos = 0;
+  // 用固定种子伪随机，让同样的文字总是产生同样的分行
+  let seed = chars.reduce((s, c) => s + c.charCodeAt(0), 7);
+  const rng = () => { seed = (seed * 1664525 + 1013904223) & 0x7fffffff; return seed / 0x7fffffff; };
+
+  while (pos < total) {
+    const remain = total - pos;
+    const linesLeft = targetLines - lines.length;
+    let take;
+    if (linesLeft <= 1 || remain <= avgPerLine + 1) {
+      // 最后一行取剩余
+      take = remain;
+    } else {
+      // 在 avgPerLine 附近浮动 ±1
+      const lo = Math.max(2, avgPerLine - 1);
+      const hi = avgPerLine + 1;
+      take = lo + Math.floor(rng() * (hi - lo + 1));
+      take = Math.min(take, remain);
+    }
+    // 避免下一行首字符是标点：如果下一个字符是标点，多取一个
+    while (pos + take < total && isPunct(chars[pos + take])) {
+      take++;
+    }
+    take = Math.min(take, remain);
+    // 随机缩进 0~2 个半角空格
+    const indent = ' '.repeat(Math.floor(rng() * 3));
+    lines.push(indent + chars.slice(pos, pos + take).join(''));
+    pos += take;
+  }
+  return lines.join('\n');
+}
+
+const CANVAS_W = 1080, CANVAS_H = 1440;
+const BASE_FONT = 36;
+
+const STYLES = {
+  tiandi:   { label:'天地之间', textColor:'#3f5e8c', upperBg:'#e7f1f7', bgColor:'#f4f5f7', bottomTextColor:'#ffffff', fontSize:34, textOffset:{x:340,y:340}, animName:'bubbleFly',   bottomBg:'#b8c4d8' },
+  ricoh:    { label:'理光',     textColor:'#ccbf60', upperBg:'#fdfdf1', bgColor:'#f8f8f6', bottomTextColor:'#ffffff', fontSize:34, textOffset:{x:300,y:330}, animName:'slideIn',     bottomBg:'#444' },
+  ccd:      { label:'CCD',      textColor:'#2bd858', upperBg:'#e9f4ee', bgColor:'#f5e6c8', bottomTextColor:'#f5e6c8', fontSize:34, textOffset:{x:330,y:340}, animName:'fadeIn',      bottomBg:'#8a6a3a' },
+  dopamine: { label:'多巴胺',   textColor:'#f214b8', upperBg:'#f7e7f4', bgColor:'#fff0f8', bottomTextColor:'#ffffff', fontSize:46, textOffset:{x:320,y:340}, animName:'bounceIn',    bottomBg:'linear-gradient(135deg,#ff6b9d,#ffd93d,#6bcb77,#4d96ff)' },
+};
+
+// SVG 有机路径（天地之间 & 理光）
+const SVG_PATH_D = "M435.89,47.15c-20.28-11.85-42.81-30.74-70.89-29.19-21.2,1.18-45.93,5.34-73.86,8.34-21.93,2.36-45.13,4.75-72.29,5.48-23.97.64-38.77,35.61-61.01,51.69-19.15,13.86-47.61,19.12-64.01,40.14-15.27,19.58-15.22,49.12-26.96,71.58-12.13,23.22-46.29,37.03-53.44,59.84-8.6,27.43,5.84,56.96,6.37,78.18.65,26.12-6.28,49.47.02,68.05,8.09,23.86,30.66,35.41,44.26,51.15,15.37,17.78,36.04,26.16,52.62,40.2,17.73,15.01,38.02,33.05,49.84,52.11,10.29,16.58,12.84,43.54,36.29,54.72,18.41,8.77,43.17,7.93,66.78,13.63,20.87,5.03,44.39-3.41,67.44-.62s42.8,21.11,65.26,21.86,45.7-.55,67.42-1.64c23.92-1.2,47.56,2.18,67.95-1.09,26.26-4.21,52.97-4.33,69.22-11.63,25.32-11.37,44.31-28.23,63.64-37.45,25.62-12.22,40.91-34.82,59.89-44.31,24.01-12,43.91-24.17,65.32-33.96s43.28-16.31,69.34-25.78c19.84-7.21,46.76-2.04,73.84-10.4,24.32-7.51,40.38-28.93,52.42-50.01,10.94-19.14,10.11-43.36,12.4-69.11,2.01-22.61,20.35-48.15,16.71-72.7-3.47-23.4-14.82-47.52-22.58-70.06-8.02-23.3-36.49-36.23-48.19-55.83-13.31-22.31-21.83-42.44-38.65-56.04-20.36-16.47-36.82-20.5-60.14-17.44-32.81,4.29-65.29-7.67-86.08,3.18-29.86,15.58-42.75,48.42-62.28,59.22-22.46,12.42-36.41-.84-69.49-25.4-21.07-15.64-54.78-3.21-72.79-11.55-23.63-10.94-37.55-35.9-57.07-41.36-23.43-6.56-47.77-2.37-67.32-13.79Z";
+const SVG_VW = 1031.67, SVG_VH = 652.41;
+
+// ══════════════════════════════════════════════
+//  状态
+// ══════════════════════════════════════════════
+let currentStyle = 'tiandi';
+let mainImageUrl = null;
+let dropKey = 0;
+let chars = [];
+let animFrameId = null;
+
+// ══════════════════════════════════════════════
+//  缩放适配
+// ══════════════════════════════════════════════
+window.updateScale = function() {
+  const wrapper = document.getElementById('canvas-wrapper');
+  const canvas  = document.getElementById('capture-canvas');
+  const scale   = wrapper.getBoundingClientRect().width / CANVAS_W;
+  canvas.style.transform = `scale(${scale})`;
+};
+window.addEventListener('resize', () => window.updateScale());
+
+// ══════════════════════════════════════════════
+//  风格应用
+// ══════════════════════════════════════════════
+function applyStyle(key) {
+  const s = STYLES[key];
+  const canvas = document.getElementById('capture-canvas');
+  canvas.style.backgroundColor = s.bgColor;
+  document.getElementById('upper-half').style.backgroundColor = s.upperBg;
+  canvas.style.fontFamily = "'Hina Mincho', serif";
+
+  const bottomHalf = document.getElementById('bottom-half');
+  if (!mainImageUrl) {
+    bottomHalf.style.background = '#8a8a8a';
+  } else {
+    bottomHalf.style.background = s.bottomBg;
+  }
+
+  const topText    = document.getElementById('bottom-top-text');
+  const bottomText = document.getElementById('bottom-bottom-text');
+  topText.style.color    = s.bottomTextColor;
+  bottomText.style.color = s.bottomTextColor;
+
+  // 所有风格都隐藏下半区 Memory/Moment 文字
+  topText.style.display    = 'none';
+  bottomText.style.display = 'none';
+
+  // 更新风格按钮状态
+  document.querySelectorAll('.style-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.style === key);
+  });
+}
+
+// ══════════════════════════════════════════════
+//  图形渲染
+// ══════════════════════════════════════════════
+function samplePath(pathEl, count) {
+  const total = pathEl.getTotalLength();
+  return Array.from({ length: count }, (_, i) => {
+    const p = pathEl.getPointAtLength((i / count) * total);
+    return { x: p.x, y: p.y };
+  });
+}
+
+// 取消旧动画
+function stopGraphicAnim() {
+  if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+}
+
+function renderGraphic(key) {
+  stopGraphicAnim();
+  const svg = document.getElementById('graphic-svg');
+  svg.innerHTML = '';
+  svg.setAttribute('viewBox', `0 0 ${CANVAS_W} ${CANVAS_H / 2}`);
+
+  // 理光/CCD/多巴胺 风格：清空斜排文字层
+  const textLayer = document.getElementById('text-layer');
+  if (key === 'ricoh') {
+    textLayer.innerHTML = '';
+    window._ricohTextGroup = null;
+  }
+  if (key === 'ccd') {
+    textLayer.innerHTML = '';
+    window._ccdTextGroup = null;
+  }
+  // 离开 CCD/多巴胺时清除下半区圆点
+  if (key !== 'ccd') document.querySelectorAll('.ccd-dot').forEach(d => d.remove());
+  if (key !== 'dopamine') document.querySelectorAll('.dopamine-dot').forEach(d => d.remove());
+
+  const color = STYLES[key].textColor;
+  const vw = CANVAS_W, vh = CANVAS_H / 2;
+  const cx = vw / 2, cy = vh / 2;
+
+  if (key === 'tiandi') renderTiandi(svg, color, vw, vh, cx, cy);
+  else if (key === 'ricoh') renderRicoh(svg, color, vw, vh, cx, cy);
+  else if (key === 'ccd') renderCCD(svg, color, vw, vh, cx, cy);
+  else if (key === 'dopamine') {
+    renderDopamine(svg, color, vw, vh, cx, cy);
+    renderChars(); // textOffset 已由 renderDopamine 更新
+  }
+}
+
+// ── 天地之间 ──
+function renderTiandi(svg, color, vw, vh, cx, cy) {
+  const scaleX = vw / SVG_VW, scaleY = vh / SVG_VH;
+  const COUNT = 40;
+
+  // 隐藏路径用于采样
+  const sampler = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  sampler.setAttribute('d', SVG_PATH_D);
+  sampler.setAttribute('transform', `scale(${scaleX} ${scaleY})`);
+  sampler.style.visibility = 'hidden';
+  svg.appendChild(sampler);
+
+  const rawPts = samplePath(sampler, COUNT);
+  const LINE_OFFSET_X = 36; // 弧线整体向右偏移
+  const basePts = rawPts.map(p => ({
+    x: p.x + LINE_OFFSET_X, y: p.y,
+    phaseX: Math.random() * Math.PI * 2,
+    phaseY: Math.random() * Math.PI * 2,
+  }));
+
+  // 动画路径
+  const animPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  animPath.setAttribute('stroke', color);
+  animPath.setAttribute('stroke-width', '2');
+  animPath.setAttribute('stroke-opacity', '0.6');
+  animPath.setAttribute('fill', 'none');
+  svg.appendChild(animPath);
+
+  // 字母：取 word-input 的所有字符（大写，无数量限制）
+  const wordVal = (document.getElementById('word-input')?.value || 'CAOEN').toUpperCase();
+  const LETTERS = Array.from(wordVal).filter(c => c.trim()); // 去掉空格字符
+  const S = 0.9;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('transform', `translate(${cx + 40} ${cy}) scale(${S}) translate(${-cx} ${-cy})`);
+  svg.appendChild(g);
+
+  const textEls = LETTERS.map(char => {
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('fill', color); t.setAttribute('opacity', '0.65');
+    t.setAttribute('font-size', '40'); t.setAttribute('font-family', 'typeka, sans-serif');
+    t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'middle');
+    t.textContent = char;
+    g.appendChild(t);
+    return t;
+  });
+
+  const allX = basePts.map(p => p.x), allY = basePts.map(p => p.y);
+  const CX = (Math.min(...allX) + Math.max(...allX)) / 2;
+  const CY = (Math.min(...allY) + Math.max(...allY)) / 2;
+
+  const t0 = Date.now();
+  function animate() {
+    const t = (Date.now() - t0) / 1000;
+    const freq = (2 * Math.PI) / 8;
+    const pts = basePts.map((p, i) => {
+      const prev = basePts[(i - 1 + COUNT) % COUNT];
+      const next = basePts[(i + 1) % COUNT];
+      const tx = next.x - prev.x, ty = next.y - prev.y;
+      const len = Math.sqrt(tx*tx + ty*ty) || 1;
+      const offset = Math.sin(t * freq + p.phaseX + i * 0.4) * 18;
+      return { x: p.x + (-ty/len)*offset, y: p.y + (tx/len)*offset };
+    });
+    const getMid = (a, b) => ({ x:(a.x+b.x)/2, y:(a.y+b.y)/2 });
+    const start = getMid(pts[pts.length-1], pts[0]);
+    let d = `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} `;
+    pts.forEach((p, i) => {
+      const m = getMid(p, pts[(i+1) % pts.length]);
+      d += `Q ${p.x.toFixed(1)} ${p.y.toFixed(1)} ${m.x.toFixed(1)} ${m.y.toFixed(1)} `;
+    });
+    animPath.setAttribute('d', d);
+    if (LETTERS.length > 0) {
+      LETTERS.forEach((_, i) => {
+        const el = textEls[i];
+        // 均匀分布在路径上（顺时针排列：反转索引）
+        const ri = pts.length - 1 - Math.floor((i / LETTERS.length) * pts.length);
+        const pt = pts[ri % pts.length];
+        const dx = pt.x - CX, dy = pt.y - CY;
+        const dlen = Math.sqrt(dx*dx + dy*dy) || 1;
+        el.setAttribute('x', (pt.x + (dx/dlen)*38).toFixed(1));
+        el.setAttribute('y', (pt.y + (dy/dlen)*38).toFixed(1));
+      });
+    }
+    animFrameId = requestAnimationFrame(animate);
+  }
+  animFrameId = requestAnimationFrame(animate);
+}
+
+// ── 理光：居中文字渲染 ──
+function renderCCDText(g, cx, cy, color) {
+  g.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const word = (document.getElementById('word-input')?.value || 'Green').trim();
+  const text = getTextInputValue();
+  const splitLines = text.split('\n').filter(l => l.trim().length > 0);
+  const rawLines = splitLines.length > 3
+    ? [splitLines.map(l => l.trim()).join('')]
+    : splitLines;
+
+  const fontSize = 30;
+  const lineHeight = fontSize * 1.6;
+  const wordLine = word + '.';
+  const allLines = [wordLine, ...rawLines, ':)'];
+  const totalH = (allLines.length - 1) * lineHeight;
+  const startY = cy - totalH / 2 + 30;
+
+  // 固定种子 rng
+  let seed = Array.from(allLines.join('')).reduce((s,c)=>s+c.charCodeAt(0), 7);
+  const rng = () => { seed = (seed * 1664525 + 1013904223) & 0x7fffffff; return seed / 0x7fffffff; };
+
+  // 把每行拆成「字符组」（2~4字一组），每组作为一个 tspan/text 出现
+  // 收集所有组，随机打乱出现顺序
+  const groups = []; // { text, x, y, isWord, isSmiley }
+  allLines.forEach((line, i) => {
+    if (line === '') return;
+    const y = startY + i * lineHeight;
+    if (line === wordLine || line === ':)') {
+      groups.push({ text: line.trim(), x: cx, y, isWord: line === wordLine, isSmiley: line === ':)' });
+    } else {
+      // 中文行：按2~4字随机切组，每组要记录偏移使整行居中
+      const chars = Array.from(line.trim());
+      const chunkSizes = [];
+      let rem = chars.length;
+      while (rem > 0) {
+        const sz = Math.min(Math.floor(rng() * 3) + 2, rem); // 2~4
+        chunkSizes.push(sz);
+        rem -= sz;
+      }
+      // 先渲染整行为隐形，测量字宽用字体估算（fontSize * letter-spacing）
+      const charPx = fontSize + 3; // 每字宽度（含 letter-spacing:3）
+      const totalW = chars.length * charPx;
+      let startX = cx - totalW / 2 + charPx / 2;
+      let idx = 0;
+      chunkSizes.forEach(sz => {
+        const chunk = chars.slice(idx, idx + sz).join('');
+        const chunkX = startX + (idx + sz / 2 - 0.5) * charPx;
+        groups.push({ text: chunk, x: chunkX, y, isWord: false, isSmiley: false, chunkW: sz * charPx });
+        idx += sz;
+      });
+    }
+  });
+
+  // 随机打乱出现顺序
+  const shuffled = [...groups].sort(() => rng() - 0.5);
+  shuffled.forEach(({ text, x, y, isWord, isSmiley }, order) => {
+    const delay = order * 0.22 + rng() * 0.15;
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('x', x);
+    t.setAttribute('y', y);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('dominant-baseline', 'central');
+    t.setAttribute('fill', color);
+    t.style.opacity = '0';
+    t.style.animation = `ccdPop 0.2s steps(1) ${delay.toFixed(2)}s forwards`;
+    if (isWord) {
+      t.setAttribute('font-family', 'BulletinTypewriter, monospace');
+      t.setAttribute('font-size', 34);
+      t.setAttribute('letter-spacing', '2');
+    } else if (isSmiley) {
+      t.setAttribute('font-family', 'BulletinTypewriter, monospace');
+      t.setAttribute('font-size', 28);
+      t.setAttribute('letter-spacing', '0');
+    } else {
+      t.setAttribute('font-family', '"Noto Sans SC", "Source Han Sans SC", sans-serif');
+      t.setAttribute('font-size', fontSize);
+      t.setAttribute('letter-spacing', '3');
+    }
+    t.textContent = text;
+    g.appendChild(t);
+  });
+}
+
+function renderRicohText(g, cx, cy, color) {
+  g.innerHTML = '';
+  // 停止旧的飞虫动画
+  if (window._ricohBugRAF) { cancelAnimationFrame(window._ricohBugRAF); window._ricohBugRAF = null; }
+  window._ricohBugEls = null;
+
+  const word = (document.getElementById('word-input')?.value || 'Green').trim();
+  const text = getTextInputValue();
+  const lines = text.split('\n').filter(l => l.trim().length > 0);
+  if (lines.length === 0 && !word) return;
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const fontSize = 30;
+  const charSpacing = fontSize + 3;     // 字间距（与CCD一致）
+  const lineHeight = fontSize * 1.6;    // 行高（与CCD一致）
+  const wordLine = word ? word + '.' : '';
+
+  // 所有行：英文行 + 中文行
+  const allLines = [];
+  if (wordLine) allLines.push({ text: wordLine, isWord: true });
+  lines.forEach(l => allLines.push({ text: l.trim(), isWord: false }));
+
+  // 预计算每个字符的最终落点（按原始行列居中排布，不重叠）
+  const endPositions = [];
+  const wordCharSpacing = 20; // 英文字符间距
+  const totalH = (allLines.length - 1) * lineHeight;
+  const startY = cy - totalH / 2 - 30;
+  allLines.forEach((lineObj, row) => {
+    const y = startY + row * lineHeight;
+    const chars = Array.from(lineObj.text);
+    const sp = lineObj.isWord ? wordCharSpacing : charSpacing;
+    const lineW = (chars.length - 1) * sp;
+    const startX = cx - lineW / 2;
+    chars.forEach((ch, col) => {
+      endPositions.push({ ch, ex: startX + col * sp, ey: y, isWord: lineObj.isWord });
+    });
+  });
+  if (endPositions.length === 0) return;
+
+  // 起飞区域半径（花形边缘附近）
+  const launchR = Math.min(cx, cy) * 0.7;
+  const totalChars = endPositions.length;
+
+  const bugs = endPositions.map((ep, i) => {
+    // 随机起飞角度，均匀分布在花形周围
+    const startAngle = (i / totalChars) * Math.PI * 2 + (Math.random() - 0.5) * 0.8;
+    const startR = launchR + (Math.random() - 0.5) * launchR * 0.3;
+    const sx = cx + Math.cos(startAngle) * startR;
+    const sy = cy + Math.sin(startAngle) * startR;
+
+    const { ex, ey } = ep;
+
+    // 曲线控制点（轻微弧线，不做大幅绕行）
+    const midX = (sx + ex) / 2;
+    const midY = (sy + ey) / 2;
+    const dx = ex - sx, dy = ey - sy;
+    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+    const nx = -dy / dist, ny = dx / dist;  // 法向量
+    const curvature = (Math.random() - 0.5) * dist * 0.25;  // 轻微弧度
+    const cpx = midX + nx * curvature;
+    const cpy = midY + ny * curvature;
+
+    // 飞行时长：0.7~1.2秒，更干脆
+    const flyDur = 0.7 + Math.random() * 0.5;
+    const delay = i * 0.1;
+    // 摇摆参数（轻微扑翅感）
+    const wobbleAmp = 1.5 + Math.random() * 1.5;  // 振幅 1.5~3px
+    const wobbleFreq = 10 + Math.random() * 4;    // 频率 10~14Hz
+    const wobblePhase = Math.random() * Math.PI * 2;
+
+    // 为每个字符创建独立的模糊滤镜
+    const filterId = `ricohBlur_${i}`;
+    const filter = document.createElementNS(ns, 'filter');
+    filter.setAttribute('id', filterId);
+    const feBlur = document.createElementNS(ns, 'feGaussianBlur');
+    feBlur.setAttribute('in', 'SourceGraphic');
+    feBlur.setAttribute('stdDeviation', '3');
+    filter.appendChild(feBlur);
+    g.appendChild(filter);
+
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('dominant-baseline', 'central');
+    if (ep.isWord) {
+      t.setAttribute('font-family', 'BulletinTypewriter, monospace');
+      t.setAttribute('font-size', 34);
+      t.setAttribute('letter-spacing', '2');
+    } else {
+      t.setAttribute('font-family', '"YouSheHaoShenTi", sans-serif');
+      t.setAttribute('font-size', fontSize);
+      t.setAttribute('letter-spacing', '3');
+    }
+    t.setAttribute('font-weight', '400');
+    t.setAttribute('fill', '#ccbf60');
+    t.setAttribute('opacity', '0');
+    t.setAttribute('filter', `url(#${filterId})`);
+    t.textContent = ep.ch;
+    g.appendChild(t);
+
+    return {
+      el: t, feBlur, sx, sy, ex, ey, cpx, cpy,
+      flyDur, delay,
+      wobbleAmp, wobbleFreq, wobblePhase,
+      settled: false
+    };
+  });
+
+  const t0 = performance.now() / 1000;
+  function animateBugs() {
+    const now = performance.now() / 1000;
+    const elapsed = now - t0;
+
+    bugs.forEach(b => {
+      const t = elapsed - b.delay;
+      if (t < 0) { b.el.setAttribute('opacity', '0'); return; }
+
+      const progress = Math.min(t / b.flyDur, 1);
+      // ease-out cubic
+      const ease = 1 - Math.pow(1 - progress, 3);
+
+      if (progress < 1) {
+        // 二次贝塞尔插值
+        const inv = 1 - ease;
+        let bx = inv * inv * b.sx + 2 * inv * ease * b.cpx + ease * ease * b.ex;
+        let by = inv * inv * b.sy + 2 * inv * ease * b.cpy + ease * ease * b.ey;
+        // 垂直于飞行方向的摇摆（虫子扑翅感）
+        const dx = b.ex - b.sx, dy = b.ey - b.sy;
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const nx = -dy / len, ny = dx / len; // 法向量
+        const wobble = Math.sin(t * b.wobbleFreq + b.wobblePhase) * b.wobbleAmp * (1 - progress);
+        bx += nx * wobble;
+        by += ny * wobble;
+
+        b.el.setAttribute('x', bx.toFixed(1));
+        b.el.setAttribute('y', by.toFixed(1));
+        // 淡入：前30%透明度从0到1
+        const fadeIn = Math.min(progress / 0.3, 1);
+        b.el.setAttribute('opacity', fadeIn.toFixed(2));
+        // 飞行中模糊：从3逐渐到0
+        const blurVal = 3 * (1 - ease);
+        b.feBlur.setAttribute('stdDeviation', blurVal.toFixed(2));
+        // 飞行中微缩放
+        const sc = 0.6 + 0.4 * ease;
+        b.el.setAttribute('transform', `translate(${bx.toFixed(1)},${by.toFixed(1)}) scale(${sc.toFixed(2)}) translate(${(-bx).toFixed(1)},${(-by).toFixed(1)})`);
+        b.settled = false;
+      } else {
+        // 到达花蕊：静止不动
+        if (!b.settled) {
+          b.settled = true;
+          b.el.setAttribute('x', b.ex.toFixed(1));
+          b.el.setAttribute('y', b.ey.toFixed(1));
+          b.el.setAttribute('opacity', '1');
+          b.el.setAttribute('transform', '');
+          b.el.removeAttribute('filter');
+          b.feBlur.setAttribute('stdDeviation', '0');
+        }
+      }
+    });
+
+    window._ricohBugRAF = requestAnimationFrame(animateBugs);
+  }
+  window._ricohBugEls = bugs;
+  window._ricohBugRAF = requestAnimationFrame(animateBugs);
+}
+
+// ── 理光 ──
+const FLOWER_PATH_D = "M993.75,4.92c343.87-.02,440.97,146.04,496.7,172.12,20.08,9.4,39.45,20.27,57.31,33.39,151.46,111.28,216.41,215.02,216.41,215.02,328.79,424.86,24.55,501.72,24.55,501.72-62.19,25.99-502.06,33.42-615.82,34.91-13.5.18-23.13,13.14-19.41,26.12l6.69,23.3c36.59,103.69,42.14,173.65,36.4,219.83-6.17,49.63-43.98,89.41-93.22,98.14-73.08,12.96-183.76,13.06-274.18,3.44-192.32-12.59-149.79-203.05-116.5-247.44s25.89-103.56-7.4-116.5-355.05-20.34-414.22-20.34C2,948.64,2.32,793.31,2.32,793.31-10.37,419.77,361.21,217.57,450.09,152.55,701.58-31.44,993.75,4.92,993.75,4.92Z";
+const FLOWER_VW = 1918.95, FLOWER_VH = 1341.72;
+
+function renderRicoh(svg, color, vw, vh, cx, cy) {
+  // 用离屏 SVG 采样，避免被 svg.innerHTML='' 影响
+  let offscreenSvg = document.getElementById('_offscreen_svg');
+  if (!offscreenSvg) {
+    offscreenSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    offscreenSvg.id = '_offscreen_svg';
+    offscreenSvg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
+    document.body.appendChild(offscreenSvg);
+  }
+  offscreenSvg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+
+  // 花形路径实际 bbox 中心（已测量）：(510, 349)，尺寸 1017×682
+  const FLOWER_BBOX = { cx: 959, cy: 671, w: 1919, h: 1342 };
+  const scaleX = vw * 0.9 / FLOWER_BBOX.w, scaleY = vh * 0.9 / FLOWER_BBOX.h;
+  const scale  = Math.min(scaleX, scaleY);
+  const tx = cx - FLOWER_BBOX.cx * scale;
+  const ty = cy - FLOWER_BBOX.cy * scale;
+
+  const samplerEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  samplerEl.setAttribute('d', FLOWER_PATH_D);
+  samplerEl.setAttribute('transform', `translate(${tx} ${ty}) scale(${scale})`);
+
+  // 花瓣开合动画：收拢时趋近椭圆，展开时显现花瓣起伏
+  // 1. 采样原始路径上的点
+  const SAMPLE_COUNT = 240;
+  offscreenSvg.appendChild(samplerEl);
+
+  const BUBBLE_COUNT = 48; // 气泡感用少量控制点
+  const totalLen = samplerEl.getTotalLength();
+  // getPointAtLength 返回 local 坐标，手动应用 translate+scale 得到 screen 坐标
+  const rawPts = Array.from({ length: BUBBLE_COUNT }, (_, i) => {
+    const p = samplerEl.getPointAtLength((i / BUBBLE_COUNT) * totalLen);
+    return { x: p.x * scale + tx, y: p.y * scale + ty };
+  });
+  offscreenSvg.removeChild(samplerEl);
+
+  // 2. 计算法线方向（用于轻微抖动）
+  const normals2 = rawPts.map((p, i) => {
+    const prev = rawPts[(i - 1 + BUBBLE_COUNT) % BUBBLE_COUNT];
+    const next = rawPts[(i + 1) % BUBBLE_COUNT];
+    const dx = next.x - prev.x, dy = next.y - prev.y;
+    const len2 = Math.sqrt(dx*dx + dy*dy) || 1;
+    return { nx: -dy/len2, ny: dx/len2 };
+  });
+
+  // 3. 各点独立抖动相位
+  const pointPhases2 = rawPts.map(() => Math.random() * Math.PI * 2);
+
+  // (兼容占位，不再用极坐标做大幅伸缩)
+  const polarPts = rawPts.map(p => {
+    const dx = p.x - cx, dy = p.y - cy;
+    return { r: Math.sqrt(dx*dx + dy*dy), a: Math.atan2(dy, dx) };
+  });
+
+  // 5. 动态路径
+  const animPath2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  animPath2.setAttribute('stroke', '#ccbf60');
+  animPath2.setAttribute('stroke-width', '2');
+  animPath2.setAttribute('stroke-miterlimit', '10');
+  animPath2.setAttribute('fill', 'none');
+  svg.appendChild(animPath2);
+
+  // 花形中心居中诗句文字（Hina Mincho）
+  const ricohTextGroup = document.createElementNS('http://www.w3.org/2000/svg','g');
+  svg.appendChild(ricohTextGroup);
+
+  // 小星星：分布在四个角落区域（花形覆盖不到的地方）
+  // 每个角放4~5颗，共约18颗
+  // 用上传的星星 SVG（polygon points，viewBox 35×35，中心 17.5 17.5）
+  const STAR_POLYGON = '19.45 0 21.66 13.36 35.05 15.39 23.02 21.62 25.23 34.98 15.59 25.46 3.57 31.69 9.64 19.59 0 10.07 13.39 12.1 19.45 0';
+  // 生成不重叠的星星位置（全画布撒点，避开花形中心，互相不重叠）
+  const STAR_TOTAL = 10;
+  const MIN_STAR_DIST = 90;
+  const FLOWER_EXCL_R = Math.min(vw, vh) * 0.38;
+  const starPositions = [];
+  let starAttempt = 0;
+  while (starPositions.length < STAR_TOTAL && starAttempt < 3000) {
+    starAttempt++;
+    const s1 = ((starAttempt * 1664525   + 1013904223) & 0x7fffffff) / 0x7fffffff;
+    const s2 = (((starAttempt+37) * 22695477  + 1)     & 0x7fffffff) / 0x7fffffff;
+    const s3 = (((starAttempt+91) * 6364136   + 1442695)& 0x7fffffff) / 0x7fffffff;
+    const s4 = (((starAttempt+13) * 1103515245+ 12345)  & 0x7fffffff) / 0x7fffffff;
+    const x = 30 + s1 * (vw - 60);
+    const y = 30 + s2 * (vh - 60);
+    if (Math.hypot(x - cx, y - cy) < FLOWER_EXCL_R) continue;
+    if (starPositions.some(p => Math.hypot(x - p.x, y - p.y) < MIN_STAR_DIST)) continue;
+    starPositions.push({
+      x, y,
+      size: 10 + s3 * 18,
+      opacity: 0.3 + s3 * 0.5,
+      rotSpeed: (s4 - 0.5) * 40,
+      rotOffset: s1 * 360,
+    });
+  }
+  // 每颗星用 <g transform="..."><polygon .../></g>
+  const starEls = starPositions.map(({ x, y, size, opacity }) => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    poly.setAttribute('points', STAR_POLYGON);
+    poly.setAttribute('fill', color);
+    // 缩放并居中（原始尺寸35×35，中心17.5,17.5）
+    const sc = size / 35;
+    g.setAttribute('transform', `translate(${x},${y}) scale(${sc}) translate(-17.5,-17.5)`);
+    g.setAttribute('opacity', opacity.toFixed(2));
+    g.appendChild(poly);
+    svg.appendChild(g);
+    return { g, x, y, size, opacity };
+  });
+
+  // 保存引用到全局，供文字输入更新时使用
+  window._ricohTextGroup = ricohTextGroup;
+  window._ricohCx = cx;
+  window._ricohCy = cy;
+  window._ricohColor = color;
+  renderRicohText(ricohTextGroup, cx, cy, color);
+
+  // 轻微抖动参数（保持原始形状，只做法线方向微波动）
+  const RIPPLE_AMP = 6;    // 法线方向抖动幅度（px）
+  const WAVE_PERIOD = 6;   // 波动周期（秒）
+
+  const t0 = Date.now();
+  function animate() {
+    const elapsed = (Date.now() - t0) / 1000;
+
+    // 在原始路径各点上，沿法线方向做微小正弦抖动
+    const pts = rawPts.map((p, i) => {
+      const { nx, ny } = normals2[i];
+      const ripple = Math.sin(elapsed * (2 * Math.PI / WAVE_PERIOD) + pointPhases2[i]) * RIPPLE_AMP;
+      return { x: p.x + nx * ripple, y: p.y + ny * ripple };
+    });
+
+    // 二次贝塞尔连接
+    const getMid = (a, b) => ({ x:(a.x+b.x)/2, y:(a.y+b.y)/2 });
+    const start = getMid(pts[pts.length-1], pts[0]);
+    let d = `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} `;
+    pts.forEach((p, i) => {
+      const m = getMid(p, pts[(i+1) % pts.length]);
+      d += `Q ${p.x.toFixed(1)} ${p.y.toFixed(1)} ${m.x.toFixed(1)} ${m.y.toFixed(1)} `;
+    });
+    animPath2.setAttribute('d', d);
+
+    // 星星旋转 + 微闪
+    starEls.forEach(({ g, x, y, size, opacity }, i) => {
+      const sc = size / 35;
+      const rot = starPositions[i].rotOffset + elapsed * starPositions[i].rotSpeed;
+      const flicker = Math.sin(elapsed * 1.1 + i * 1.9) * 0.12;
+      const op = Math.max(0.1, Math.min(1, opacity + flicker));
+      g.setAttribute('transform',
+        `translate(${x},${y}) rotate(${rot.toFixed(1)}) scale(${sc}) translate(-17.5,-17.5)`
+      );
+      g.setAttribute('opacity', op.toFixed(2));
+    });
+
+    animFrameId = requestAnimationFrame(animate);
+  }
+  animFrameId = requestAnimationFrame(animate);
+}
+
+// ── CCD ──
+const APPLE_PATH_D = "M433.37,186.68c6,3.29,4.83,10.94-1.79,10.4-17.28-1.4-42.69-7.99-72.67-16.61-22.04-6.34-46.08-15.43-71.62-21.78-23.93-5.95-48.94-11.88-73.52-15.03-25.58-3.28-50.77,2.76-74.47,5.51-25.77,2.99-50.46,5.81-70.73,19.71-18.98,13.02-32.14,33.19-43.42,59.11-9.96,22.9-15.34,44.51-18.6,65.84-3.69,24.11-6.86,46.69-3.87,68.64,3.21,23.57,6.97,46.99,15.49,67.87,8.99,22.01,21.49,42.32,33.57,61.11,13.31,20.72,26.92,40.24,40.29,56.74,17.76,21.92,39.86,35.46,49.75,49.28,11,15.38,25.79,36.87,51.99,50.73,19.74,10.44,43.09,21.42,68.13,29.25,22.6,7.07,47.64,12.16,72.34,15.94,24.22,3.71,49.49-2.73,73.73-3.24,25.09-.53,50.74,4.25,73.7-1.93,39.28-10.58,60.32-18.78,76.99-19.9,25.16-1.68,38.25,1.02,79.54,3.93,19.12,1.35,44.14,6.2,79.5,5.32,23.19-.58,46.71-8.74,71.1-17.73,22.05-8.12,47.52-13.29,69-27.09,20.16-12.95,39.53-29.62,57.93-46.6,17.91-16.53,28.42-40.35,43.52-59.82s33.05-37,44.23-58.61c11.46-22.14,20.56-45.29,26.66-68.69,6.27-24.07,10.95-48.76,10.23-73.15s-3.09-49.97-12.03-73.53c-8.78-23.11-25.58-40.94-42.35-55.53-16.98-14.78-38.59-23.71-61.18-31.39-20.99-7.13-43.65-11.25-67.3-13.62-22.56-2.26-45.78-5.08-68.91-4.18-23.41.91-46.17,7.55-68.29,10.53-24.47,3.29-47.58,6.33-68.04,10.61-28.78,6.03-52.82,9.97-67.55,14.14-6.95,1.97-17.56-7.77-14.65-15.37,6.61-17.28,25.05-40.43,37.49-64.25,14.86-28.43,25.96-52.89,41.22-53.59-13.02-25.79-20.81-19.09-45.54-32.54-24.09-13.11-48.67-22.42-51.68-9.4-6.06,38.78-6.84,38.67-12.42,77.51s7.53,42.69-11.91,76.79c-18.71,32.83-10.99-30.88-38.46-63.41-15.06-17.83-36.3-34.71-56.76-50.81-20.25-15.94-42.61-31.5-66.19-37.83s-48.36-1.85-73.5,9.54c14.6,26.23,20.67,49.06,31.19,67,13.71,23.4,30.27,39.28,49.35,56.36,15.35,13.74,33.53,28.97,60.5,43.76Z";
+const APPLE_VW = 1041.94, APPLE_VH = 696.04;
+
+function renderCCD(svg, color, vw, vh, cx, cy) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs) => {
+    const el = document.createElementNS(ns, tag);
+    Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k, v));
+    return el;
+  };
+  const txt = (content, attrs) => {
+    const el = mk('text', attrs);
+    el.textContent = content;
+    return el;
+  };
+
+  // ── 离屏采样 ──
+  let offSvg = document.getElementById('_offscreen_svg');
+  if (!offSvg) {
+    offSvg = document.createElementNS(ns, 'svg');
+    offSvg.id = '_offscreen_svg';
+    offSvg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
+    document.body.appendChild(offSvg);
+  }
+  offSvg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+  const samplerEl = document.createElementNS(ns, 'path');
+  const APPLE_BBOX = { cx: 521, cy: 348, w: 1039, h: 693 };
+  const scaleX = vw * 0.92 / APPLE_BBOX.w;
+  const scaleY = vh * 0.92 / APPLE_BBOX.h;
+  const scale = Math.min(scaleX, scaleY);
+  // 苹果路径原点在左上角(1,1)，几何中心cx=521在1041宽的坐标里，
+  // 缩放后实际中心 = scale*521 + tx，要让它等于 cx(=540)
+  // tx = cx - scale*521，但苹果视觉上还要额外右移80px
+  const tx = cx - APPLE_BBOX.cx * scale; // 基准居中，再按实测微调
+  const ty = cy - APPLE_BBOX.cy * scale;
+  samplerEl.setAttribute('d', APPLE_PATH_D);
+  samplerEl.setAttribute('transform', `translate(${tx} ${ty}) scale(${scale})`);
+  offSvg.appendChild(samplerEl);
+  const CCD_COUNT = 80;
+  const totalLen = samplerEl.getTotalLength();
+  // getPointAtLength 返回 local 坐标（transform 前），手动应用 scale+translate
+  const rawPts = Array.from({ length: CCD_COUNT }, (_, i) => {
+    const p = samplerEl.getPointAtLength((i / CCD_COUNT) * totalLen);
+    return { x: p.x * scale + tx, y: p.y * scale + ty };
+  });
+  offSvg.removeChild(samplerEl);
+
+  // 法线（用于颤动）
+  const normals = rawPts.map((p, i) => {
+    const prev = rawPts[(i - 1 + CCD_COUNT) % CCD_COUNT];
+    const next = rawPts[(i + 1) % CCD_COUNT];
+    const dx = next.x - prev.x, dy = next.y - prev.y;
+    const len = Math.sqrt(dx*dx + dy*dy) || 1;
+    return { nx: -dy/len, ny: dx/len };
+  });
+
+  // ── 定格噪声 ──
+  const JITTER_FPS = 4, JITTER_AMP = 5, FRAMES = 24;
+  const jitterSeeds = rawPts.map(() =>
+    Array.from({ length: FRAMES }, () => (Math.random()-0.5)*2*JITTER_AMP)
+  );
+
+  // ── 额外装饰圆点（散布苹果周围，1.5s起逐个跳出，彩色不受标注影响） ──
+  const decorDots = [
+    { x: cx - 370, y: cy - 240, r: 18, c: '#9f8bc8' },
+    { x: cx + 400, y: cy - 210, r: 15, c: '#52e2db' },
+    { x: cx - 290, y: cy + 210, r: 16, c: '#f71c41' },
+    { x: cx + 300, y: cy + 140, r: 20, c: '#9f8bc8' },
+  ];
+  decorDots.forEach((d, i) => {
+    const circle = mk('circle', { cx: d.x, cy: d.y, r: d.r, fill: d.c });
+    circle.style.opacity = '0';
+    svg.appendChild(circle);
+    setTimeout(() => { circle.style.opacity = '1'; }, (i * 0.45 + 1.5) * 1000);
+  });
+
+  // ── 下半区圆点（彩色，逐个出现） ──
+  const bottomHalf = document.getElementById('bottom-half');
+  bottomHalf.querySelectorAll('.ccd-dot').forEach(d => d.remove());
+  const lowerDots = [
+    { left: '8%',  top: '15%', r: 20, color: '#52e2db' },
+    { left: '88%', top: '20%', r: 16, color: '#9f8bc8' },
+    { left: '15%', top: '72%', r: 18, color: '#f71c41' },
+    { left: '80%', top: '65%', r: 22, color: '#52e2db' },
+    { left: '50%', top: '85%', r: 14, color: '#9f8bc8' },
+  ];
+  lowerDots.forEach((d, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'ccd-dot';
+    dot.style.cssText = `position:absolute;left:${d.left};top:${d.top};width:${d.r*2}px;height:${d.r*2}px;border-radius:50%;background:${d.color};transform:translate(-50%,-50%);pointer-events:none;z-index:10;opacity:0;`;
+    bottomHalf.appendChild(dot);
+    setTimeout(() => { dot.style.opacity = '1'; }, (i * 0.4 + 1) * 1000);
+  });
+
+  // ── 苹果轮廓路径（先 append，在标注点之下） ──
+  const path1 = mk('path', { stroke: color, 'stroke-width': '2.5', fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  svg.appendChild(path1);
+  const path2 = mk('path', { stroke: color, 'stroke-width': '1.5', fill: 'none', opacity: '0.35', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  svg.appendChild(path2);
+
+  // ── 5个标注点：路径上的位置（0~1），描边经过时数字跳出，绿色 ──
+  const ANN_COLOR = color; // 用风格色（#2bd858 绿色）
+  const annotationTs = [0.0, 0.2, 0.4, 0.6, 0.8];
+  const tmpEl2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  tmpEl2.setAttribute('d', APPLE_PATH_D);
+  tmpEl2.setAttribute('transform', `translate(${tx} ${ty}) scale(${scale})`); // 使用修正后的 tx
+  offSvg.appendChild(tmpEl2);
+  const annPts = annotationTs.map(t => {
+    const p = tmpEl2.getPointAtLength(t * totalLen);
+    return { x: p.x * scale + tx, y: p.y * scale + ty };
+  });
+  offSvg.removeChild(tmpEl2);
+
+  // 标注 group 在路径之后 append → 层级在路径上方
+  const MARGIN = 55; // 距画布边缘的最小距离
+  const annEls = annPts.map((ap, i) => {
+    const dx = ap.x - cx, dy = ap.y - cy;
+    const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+    const offset = 60; // 数字向外偏离轮廓
+    let lx = ap.x + (dx/dist)*offset;
+    let ly = ap.y + (dy/dist)*offset;
+    lx = Math.max(MARGIN, Math.min(vw - MARGIN, lx));
+    ly = Math.max(MARGIN, Math.min(vh - MARGIN, ly));
+
+    const g = mk('g', {});
+    g.style.opacity = '0';
+    // 数字背后加小背景块，彻底隔离线条
+    g.appendChild(mk('rect', {
+      x: lx - 18, y: ly - 14, width: 36, height: 28, rx: 4,
+      fill: '#e9f4ee', // 与上半区底色一致，完全遮住后面的线
+    }));
+    g.appendChild(txt(`(${i+1})`, {
+      x: lx, y: ly,
+      fill: ANN_COLOR, 'font-size': 22,
+      'font-family': 'BulletinTypewriter, monospace',
+      'text-anchor': 'middle', 'dominant-baseline': 'middle',
+    }));
+    svg.appendChild(g);
+    return { g, t: annotationTs[i] };
+  });
+
+  // ── 中心文字 group ──
+  const ccdTextGroup = document.createElementNS(ns, 'g');
+  svg.appendChild(ccdTextGroup);
+  window._ccdTextGroup = ccdTextGroup;
+  window._ccdCx = cx; window._ccdCy = cy; window._ccdColor = color;
+  renderCCDText(ccdTextGroup, cx, cy, color);
+
+  // ── 动画 ──
+  let lastJitterFrame = -1;
+  let currentJitter = rawPts.map(() => 0);
+  const buildPath = (pts) => {
+    const mid = (a,b) => ({ x:(a.x+b.x)/2, y:(a.y+b.y)/2 });
+    const s = mid(pts[pts.length-1], pts[0]);
+    let d = `M ${s.x.toFixed(1)} ${s.y.toFixed(1)} `;
+    pts.forEach((p,i) => {
+      const m = mid(p, pts[(i+1)%pts.length]);
+      d += `Q ${p.x.toFixed(1)} ${p.y.toFixed(1)} ${m.x.toFixed(1)} ${m.y.toFixed(1)} `;
+    });
+    return d + 'Z';
+  };
+
+  let renderedPathLen = null; // 第一帧测量实际渲染路径长度
+  const t0 = Date.now();
+  function animate() {
+    const elapsed = (Date.now()-t0)/1000;
+    const jFrame = Math.floor(elapsed * JITTER_FPS);
+    if (jFrame !== lastJitterFrame) {
+      lastJitterFrame = jFrame;
+      currentJitter = rawPts.map((_,i) => jitterSeeds[i][jFrame % FRAMES]);
+    }
+    const drawProgress = Math.min(elapsed / 5, 1);
+    const pts1 = rawPts.map((p,i) => ({ x: p.x + normals[i].nx*currentJitter[i], y: p.y + normals[i].ny*currentJitter[i] }));
+    const pts2 = rawPts.map((p,i) => ({ x: p.x + normals[i].nx*(currentJitter[i]*0.5+2.5), y: p.y + normals[i].ny*(currentJitter[i]*0.5+2.5) }));
+    path1.setAttribute('d', buildPath(pts1));
+    path2.setAttribute('d', buildPath(pts2));
+    // 第一帧测量实际渲染路径长度（贝塞尔曲线真实长度），避免估算误差导致末段加速
+    if (renderedPathLen === null) {
+      renderedPathLen = path1.getTotalLength() || totalLen * scale;
+    }
+    if (drawProgress < 1) {
+      const drawn = drawProgress * renderedPathLen;
+      path1.setAttribute('stroke-dasharray', `${drawn} ${renderedPathLen}`);
+      path2.setAttribute('stroke-dasharray', `${drawn*0.9} ${renderedPathLen}`);
+    } else {
+      path1.removeAttribute('stroke-dasharray');
+      path2.removeAttribute('stroke-dasharray');
+    }
+
+    // 描边经过标注点时，数字跳出（定格感：直接显示，不过渡）
+    annEls.forEach(ann => {
+      if (drawProgress >= ann.t) {
+        ann.g.style.opacity = '1';
+      }
+    });
+
+    animFrameId = requestAnimationFrame(animate);
+  }
+  animFrameId = requestAnimationFrame(animate);
+}
+
+// ── 多巴胺 ──
+function renderDopamine(svg, color, vw, vh, cx, cy) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs) => {
+    const el = document.createElementNS(ns, tag);
+    Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k, v));
+    return el;
+  };
+
+  // ── 表盘尺寸（资源 3.svg viewBox: 1979.85×1328.77）──
+  const DIAL_VW = 1979.85, DIAL_VH = 1328.77;
+  const dialScale = Math.min(vw * 0.96 / DIAL_VW, vh * 0.96 / DIAL_VH);
+  const dialRx = (DIAL_VW / 2) * dialScale;
+  const dialRy = (DIAL_VH / 2) * dialScale;
+  const clockCx = cx, clockCy = cy;
+
+  // ── 资源 3.svg 图案（两条路径，带手写绘制动画）──
+  const svgTransform = `translate(${clockCx - (DIAL_VW/2)*dialScale} ${clockCy - (DIAL_VH/2)*dialScale}) scale(${dialScale})`;
+
+  const wavePathEl = mk('path', {
+    d: 'M433.29,1051.5c81.24,50.78,176.49,78.88,272.29,80.33,32.51.49,66.17-2.33,94.88-17.59,12.36-6.57,23.61-15.91,32.26-27,24.62-31.59-17.5-71.82-48.13-46-.3.25-.6.51-.9.76-10.12,8.75-9.94,23.36.22,32.06,85.56,73.29,211.49,70.89,319.91,43.06,44.83-11.51,94.59-32.44,108.24-76.66,5.73-18.56,1.7-42.52-15.69-51.19-17.39-8.67-42.6,13.02-31.38,28.88,55.98,84.58,164.95,126.79,265.46,113.17,100.5-13.62,190.39-78.04,246.15-162.75',
+    stroke: color, 'stroke-width': `${2.85/dialScale}`, fill: 'none',
+    'stroke-miterlimit': '10', opacity: '0.85',
+    transform: svgTransform,
+  });
+  svg.appendChild(wavePathEl);
+  const waveLen = wavePathEl.getTotalLength();
+  wavePathEl.style.strokeDasharray = waveLen;
+  wavePathEl.style.strokeDashoffset = waveLen;
+  window._dopamineWavePathEl = wavePathEl;
+  window._dopamineWaveLen = waveLen;
+
+  const outlinePathEl = mk('path', {
+    d: 'M1606.03,1296.62c171.07-3.73,334.58-65.24,351.97-359.75,17.42-294.98,112.5-816.69-379.15-823.11-105.64-4.62-167.21,6.3-192.78,103.59-19.17,72.92,78.64,106.3,93.63,33.39,28.06-136.42-230.5-218.18-393.51-239.17-189.55-24.41-515.69-1.9-597.48,139.37-73.38,126.74,98.32,172.58,144.53,146.2,157.66-89.99-307.65-145.33-482.51,16.12C14.49,439.04-35.1,729.14,34.12,987.37c21.13,78.82,75.14,184.5,122.41,227.85,193.86,177.78,1065.62,89.77,1449.5,81.4Z',
+    stroke: color, 'stroke-width': `${3.03/dialScale}`, fill: 'none',
+    'stroke-miterlimit': '10', opacity: '0.85',
+    transform: svgTransform,
+  });
+  svg.appendChild(outlinePathEl);
+  const outlineLen = outlinePathEl.getTotalLength();
+  outlinePathEl.style.strokeDasharray = outlineLen;
+  outlinePathEl.style.strokeDashoffset = outlineLen;
+  window._dopamineOutlinePathEl = outlinePathEl;
+  window._dopamineOutlineLen = outlineLen;
+
+  // ── 存储参数供 renderDopamineChars 使用 ──
+  window._dopamineDialRx = dialRx;
+  window._dopamineDialRy = dialRy;
+  window._dopamineDialScale = dialScale;
+  window._dopamineCx = clockCx;
+  window._dopamineCy = clockCy;
+
+  // ── 统一动画时长 ──
+  const TOTAL_DURATION = 2.0; // 整体动画时长（秒）
+
+  // ── 下半区彩色圆点（与整体动画同步，均匀分布在 TOTAL_DURATION 内）──
+  const bottomHalf = document.getElementById('bottom-half');
+  bottomHalf.querySelectorAll('.dopamine-dot').forEach(d => d.remove());
+  const DOT_LIST = [
+    { left:'8%',  top:'12%', r:14 }, { left:'75%', top:'8%',  r:12 },
+    { left:'20%', top:'40%', r:10 }, { left:'85%', top:'35%', r:14 },
+    { left:'10%', top:'68%', r:12 }, { left:'58%', top:'58%', r:10 },
+    { left:'82%', top:'72%', r:14 }, { left:'38%', top:'85%', r:12 },
+  ];
+  const DOT_POP_MS = 300; // 每个圆点弹出过渡时长
+  const dotSpacing = (TOTAL_DURATION * 1000 - DOT_POP_MS) / (DOT_LIST.length - 1);
+  DOT_LIST.forEach((d, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'dopamine-dot';
+    dot.style.cssText = `position:absolute;left:${d.left};top:${d.top};width:${d.r*2}px;height:${d.r*2}px;border-radius:50%;background:${color};transform:translate(-50%,-50%) scale(0);pointer-events:none;z-index:10;opacity:0;transition:transform ${DOT_POP_MS}ms cubic-bezier(0.34,1.56,0.64,1),opacity 0.15s ease;`;
+    bottomHalf.appendChild(dot);
+    setTimeout(() => {
+      dot.style.opacity = '1';
+      dot.style.transform = 'translate(-50%,-50%) scale(1)';
+    }, i * dotSpacing);
+  });
+
+  // ── 动画：路径 + 文字共用同一 easeInOut 进度，节奏完全一致 ──
+  const t0 = Date.now();
+  window._dopamineSweepT0 = t0;
+  window._dopamineSweepDuration = TOTAL_DURATION;
+
+  function easeInOut(t) {
+    return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+  }
+
+  function animate() {
+    const sweepT0 = window._dopamineSweepT0 || t0;
+    const elapsed = (Date.now() - sweepT0) / 1000;
+    const rawProgress = Math.min(elapsed / TOTAL_DURATION, 1);
+    const eased = easeInOut(rawProgress); // 路径和文字共用同一缓动值
+
+    // ── 路径手写绘制（波浪线 + 大轮廓）──
+    if (window._dopamineWavePathEl && window._dopamineWaveLen != null) {
+      window._dopamineWavePathEl.style.strokeDashoffset = window._dopamineWaveLen * (1 - eased);
+    }
+    if (window._dopamineOutlinePathEl && window._dopamineOutlineLen != null) {
+      window._dopamineOutlinePathEl.style.strokeDashoffset = window._dopamineOutlineLen * (1 - eased);
+    }
+
+    // ── 文字逐个显现（同一 eased 值驱动，节奏一致）──
+    if (window._dopamineCharEls && window._dopamineCharEls.length > 0) {
+      const total = window._dopamineCharEls.length;
+      const revealCount = Math.floor(eased * total);
+      for (let ci = 0; ci < total; ci++) {
+        const item = window._dopamineCharEls[ci];
+        if (!item.revealed && ci < revealCount) {
+          item.revealed = true;
+          item.el.style.opacity = '1';
+          item.el.style.transition = 'opacity 0.15s ease-out';
+        }
+      }
+    }
+
+    if (rawProgress < 1) {
+      animFrameId = requestAnimationFrame(animate);
+    } else {
+      if (window._dopamineCharEls) {
+        window._dopamineCharEls.forEach(item => { item.el.style.opacity = '1'; });
+      }
+      window._dopamineSweepDone = true;
+    }
+  }
+
+  // 暴露重启函数：文字或样式变化时重新触发全部动画（路径 + 文字 + 圆点同步重置）
+  window._dopamineRestartSweep = function() {
+    window._dopamineSweepDone = false;
+    window._dopamineSweepT0 = Date.now();
+    if (window._dopamineWavePathEl && window._dopamineWaveLen != null) {
+      window._dopamineWavePathEl.style.strokeDashoffset = window._dopamineWaveLen;
+    }
+    if (window._dopamineOutlinePathEl && window._dopamineOutlineLen != null) {
+      window._dopamineOutlinePathEl.style.strokeDashoffset = window._dopamineOutlineLen;
+    }
+    // 重置圆点
+    document.querySelectorAll('.dopamine-dot').forEach((dot, i) => {
+      dot.style.transition = 'none';
+      dot.style.opacity = '0';
+      dot.style.transform = 'translate(-50%,-50%) scale(0)';
+      setTimeout(() => {
+        dot.style.transition = `transform ${DOT_POP_MS}ms cubic-bezier(0.34,1.56,0.64,1),opacity 0.15s ease`;
+        dot.style.opacity = '1';
+        dot.style.transform = 'translate(-50%,-50%) scale(1)';
+      }, i * dotSpacing);
+    });
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    animate();
+  };
+
+  animate();
+}
+
+// ══════════════════════════════════════════════
+//  文字解析 & 渲染
+// ══════════════════════════════════════════════
+function generateChars(text) {
+  // 天地之间：使用自动折行产生阶梯效果
+  if (currentStyle === 'tiandi') {
+    text = getTextInputAutoWrap();
+  }
+  // 天地之间和理光：自动加双引号（如果没有）
+  if ((currentStyle === 'tiandi' || currentStyle === 'ricoh') && text.trim()) {
+    const t = text.trim();
+    if (t[0] !== '\u201c' && t[0] !== '"') {
+      // 把开头引号插到第一个非空字符前面（保留缩进在引号前）
+      text = text.replace(/^(\s*)(\S)/, '$1\u201c$2') + '\u201d';
+    }
+  }
+  const lines = text.split('\n');
+  const stepX = BASE_FONT, stepY = BASE_FONT * 1.4;
+  let result = [], charIdx = 0;
+  lines.forEach((line, r) => {
+    let c = 0;
+    Array.from(line).forEach(char => {
+      if (char === ' ' || char === '\u3000') { c += 0.5; }
+      else {
+        result.push({ id: `c${charIdx}`, char, rawX: c*stepX, rawY: r*stepY, delay: charIdx*0.15 });
+        charIdx++;
+        // 引号占更窄的宽度，避免间距过大
+        if (char === '\u201c' || char === '\u201d' || char === '"' || char === '"') { c += 0.45; }
+        else { c++; }
+      }
+    });
+  });
+  if (result.length > 0) {
+    const minX = Math.min(...result.map(c=>c.rawX)), maxX = Math.max(...result.map(c=>c.rawX));
+    const minY = Math.min(...result.map(c=>c.rawY)), maxY = Math.max(...result.map(c=>c.rawY));
+    const ocx = (minX+maxX)/2, ocy = (minY+maxY)/2;
+    result = result.map(ch => ({...ch, diffX: ch.rawX-ocx, diffY: ch.rawY-ocy}));
+  }
+  chars = result;
+}
+
+// 多巴胺专用：把所有字符合并成一串，自动找空白区横排或竖排
+function renderDopamineChars() {
+  const style = STYLES.dopamine;
+  const { textColor } = style;
+  const layer = document.getElementById('text-layer');
+  layer.innerHTML = '';
+
+  const text = getTextInputValue();
+  const inputLines = text.split('\n').filter(l => l.trim().length > 0);
+  if (inputLines.length === 0) { window._dopamineCharEls = []; return; }
+
+  // 重置分针扫描动画（文字变化时重新开始）
+  window._dopamineSweepT0 = Date.now();
+  window._dopamineCharEls = [];
+  // 如果之前动画已结束，需要重新启动
+  if (window._dopamineRestartSweep) {
+    window._dopamineRestartSweep();
+  }
+
+  // 两行文字：第一行沿上半弧、第二行沿下半弧
+  const line1 = inputLines[0]?.trim() || '';
+  const line2 = inputLines[1]?.trim() || '';
+  if (!line1 && !line2) return;
+
+  // text-layer 覆盖整个 capture-canvas (1080x1440)，上半区占 0~720
+  const VW = 1080, VH = 1440;
+  const UPPER_H = 720;
+  const cx = window._dopamineCx ?? VW / 2;
+  const cy = window._dopamineCy ?? UPPER_H / 2;
+  const dialScale = window._dopamineDialScale ?? 0.78;
+
+  const ns = 'http://www.w3.org/2000/svg';
+
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`);
+  svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;';
+  layer.appendChild(svg);
+
+  const fontSize = 52;
+
+  const defs = document.createElementNS(ns, 'defs');
+  svg.appendChild(defs);
+
+  // ── 辅助：计算角度（从表盘中心看，0°=12点正上方，顺时针增大，0~360） ──
+  function calcClockAngle(px, py) {
+    const dx = px - cx, dy = py - cy;
+    let deg = Math.atan2(dx, -dy) * 180 / Math.PI; // atan2(x,-y) → 0°=上 顺时针
+    if (deg < 0) deg += 360;
+    return deg;
+  }
+
+  // 初始化文字元素注册表
+  window._dopamineCharEls = [];
+
+  // ── 辅助：创建一行文字，手动放置每个字符沿弧线 ──
+  // 完全不依赖 <textPath>，直接计算每个字符的坐标和旋转角度
+  // mode: 'top' 或 'bottom'，用于找到弧上视觉中心
+  function createTextLine(lineStr, arcD, pathId, mode) {
+    // 创建临时路径用于采样
+    const tmpPath = document.createElementNS(ns, 'path');
+    tmpPath.setAttribute('d', arcD);
+    svg.appendChild(tmpPath);
+    const arcLen = tmpPath.getTotalLength();
+
+    // 找到视觉中心的弧长位置
+    // 策略：找弧线上 X 坐标最接近表盘中心 cx 的那个极值点
+    // 对上弧 → 在 Y 最小区域中找 X 最接近 cx 的点
+    // 对下弧 → 在 Y 最大区域中找 X 最接近 cx 的点
+    const SCAN = 500;
+    const scanPts = [];
+    for (let s = 0; s <= SCAN; s++) {
+      const l = (s / SCAN) * arcLen;
+      const pt = tmpPath.getPointAtLength(l);
+      scanPts.push({ l, x: pt.x, y: pt.y });
+    }
+
+    // 先找 Y 极值
+    let extremeY = mode === 'top' ? Infinity : -Infinity;
+    for (const sp of scanPts) {
+      if (mode === 'top' && sp.y < extremeY) extremeY = sp.y;
+      if (mode === 'bottom' && sp.y > extremeY) extremeY = sp.y;
+    }
+
+    // 在极值 Y 附近的带状区域（±5%弧高）中，找 X 最接近 cx 的点
+    const yRange = Math.abs(scanPts[0].y - extremeY);
+    const yTolerance = Math.max(yRange * 0.15, 10);
+    let bestLen = arcLen / 2, bestDx = Infinity;
+    for (const sp of scanPts) {
+      if (Math.abs(sp.y - extremeY) <= yTolerance) {
+        const dx = Math.abs(sp.x - cx);
+        if (dx < bestDx) {
+          bestDx = dx;
+          bestLen = sp.l;
+        }
+      }
+    }
+    const centerLen = bestLen;
+
+    // 字符间距（字宽 + letter-spacing）
+    const charStep = fontSize * 0.86;
+    const totalTextLen = lineStr.length * charStep;
+
+    // 以视觉中心为基准，均匀分布每个字符
+    const startLen = centerLen - totalTextLen / 2;
+
+    const charGroup = document.createElementNS(ns, 'g');
+
+    for (let ci = 0; ci < lineStr.length; ci++) {
+      const charMidLen = startLen + ci * charStep + charStep / 2;
+      const clampedLen = Math.max(0, Math.min(charMidLen, arcLen));
+
+      // 获取弧线上的坐标
+      const pt = tmpPath.getPointAtLength(clampedLen);
+
+      // 获取该点的切线角度（用前后两点计算）
+      const delta = 0.5;
+      const ptBefore = tmpPath.getPointAtLength(Math.max(0, clampedLen - delta));
+      const ptAfter  = tmpPath.getPointAtLength(Math.min(arcLen, clampedLen + delta));
+      const tangentDeg = Math.atan2(ptAfter.y - ptBefore.y, ptAfter.x - ptBefore.x) * 180 / Math.PI;
+
+      const charEl = document.createElementNS(ns, 'text');
+      charEl.setAttribute('x', pt.x);
+      charEl.setAttribute('y', pt.y);
+      charEl.setAttribute('fill', textColor);
+      charEl.setAttribute('font-size', fontSize);
+      charEl.setAttribute('font-family', '"MFShuTiao", sans-serif');
+      charEl.setAttribute('text-anchor', 'middle');
+      charEl.setAttribute('dominant-baseline', 'central');
+      charEl.setAttribute('transform', `rotate(${tangentDeg} ${pt.x} ${pt.y})`);
+      charEl.textContent = lineStr[ci];
+      charEl.style.opacity = '0';
+
+      charGroup.appendChild(charEl);
+
+      // 注册到动画列表
+      const angle = calcClockAngle(pt.x, pt.y);
+      window._dopamineCharEls.push({
+        el: charEl,
+        angle: angle,
+        revealed: false,
+      });
+    }
+
+    tmpPath.remove();
+    svg.appendChild(charGroup);
+  }
+
+  // ── 两条固定弧线：上弧向上拱起，下弧向下弯曲 ──
+  // 上弧：从左到右，中部向上隆起（凸弧）
+  const topArcD = `M ${cx - 355},${cy - 20} Q ${cx},${cy - 148} ${cx + 355},${cy - 20}`;
+  // 下弧：从左到右，中部向下弯曲（凹弧，形成对称的微笑形）
+  const botArcD = `M ${cx - 355},${cy + 55} Q ${cx},${cy + 122} ${cx + 355},${cy + 55}`;
+
+  if (line1) createTextLine(line1, topArcD, 'dopamine-inner-top', 'top');
+  if (line2) createTextLine(line2, botArcD, 'dopamine-inner-bot', 'bottom');
+}
+
+function renderChars() {
+  if (currentStyle === 'dopamine') { renderDopamineChars(); return; }
+
+  const style = STYLES[currentStyle];
+  const { fontSize, textOffset, textColor, animName } = style;
+  const fontScale = fontSize / BASE_FONT;
+  const spacingScale = 1.1;
+  const verticalScale = 1.0;
+  const lineSlant = 0.4;
+
+  const last = chars[chars.length - 1];
+  const originX = last ? textOffset.x + last.diffX*spacingScale*fontScale : textOffset.x;
+  const originY = last ? textOffset.y + (last.diffY+last.diffX*lineSlant)*verticalScale*fontScale : textOffset.y;
+
+  const layer = document.getElementById('text-layer');
+  layer.innerHTML = '';
+
+  chars.forEach(ch => {
+    const rx = textOffset.x + ch.diffX*spacingScale*fontScale;
+    const ry = textOffset.y + (ch.diffY+ch.diffX*lineSlant)*verticalScale*fontScale;
+    const sdx = originX - rx, sdy = originY - ry;
+
+    const el = document.createElement('div');
+    el.className = 'char-el';
+    el.textContent = ch.char;
+    el.style.left   = `${rx}px`;
+    el.style.top    = `${ry}px`;
+    el.style.color  = textColor;
+    el.style.fontSize = `${fontSize}px`;
+    el.style.setProperty('--start-dx', `${sdx}px`);
+    el.style.setProperty('--start-dy', `${sdy}px`);
+    el.style.animationName     = animName;
+    el.style.animationDuration = '3s';
+    el.style.animationTimingFunction = 'cubic-bezier(0.2,0.9,0.2,1)';
+    el.style.animationFillMode = 'both';
+    el.style.animationDelay    = `${ch.delay}s`;
+    layer.appendChild(el);
+  });
+}
+
+function refreshText() {
+  dropKey++;
+  if (currentStyle === 'ccd') {
+    // CCD：重播圆点描边 + 文字逐组冒出
+    renderGraphic('ccd');
+    if (window._ccdTextGroup) {
+      renderCCDText(window._ccdTextGroup, window._ccdCx, window._ccdCy, window._ccdColor);
+    }
+  } else if (currentStyle === 'ricoh') {
+    // 理光：重播 SVG 文字
+    if (window._ricohTextGroup) {
+      renderRicohText(window._ricohTextGroup, window._ricohCx, window._ricohCy, window._ricohColor);
+    }
+  } else if (currentStyle === 'dopamine') {
+    // 多巴胺：重播手写文字
+    renderDopamineChars();
+  } else {
+    // 天地之间：重播飘字
+    renderChars();
+  }
+}
+
+// ══════════════════════════════════════════════
+//  图片上传
+// ══════════════════════════════════════════════
+function handleImageFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    mainImageUrl = e.target.result;
+    const bgImg = document.getElementById('bottom-bg-img');
+    const placeholder = document.getElementById('bottom-placeholder');
+    bgImg.style.backgroundImage = `url(${mainImageUrl})`;
+    bgImg.style.display = 'block';
+    placeholder.style.display = 'none';
+    document.getElementById('bottom-half').style.background = '';
+
+    // 更新上传区 UI
+    const label = document.getElementById('upload-label');
+    label.classList.add('has-image');
+    const thumb = document.getElementById('image-preview-thumb');
+    thumb.style.backgroundImage = `url(${mainImageUrl})`;
+    thumb.style.display = 'block';
+    document.getElementById('upload-icon').style.display = 'none';
+    document.getElementById('upload-title').className = 'upload-success';
+    document.getElementById('upload-title').textContent = '已上传';
+    document.getElementById('upload-subtitle').className = 'upload-change';
+    document.getElementById('upload-subtitle').textContent = '点击更换';
+  };
+  reader.readAsDataURL(file);
+}
+
+// ══════════════════════════════════════════════
+//  导出
+// ══════════════════════════════════════════════
+async function exportPng() {
+  const btn = document.getElementById('export-btn');
+  btn.disabled = true;
+  btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 导出中…`;
+  try {
+    const canvasEl = document.getElementById('capture-canvas');
+    const origTransform = canvasEl.style.transform;
+    canvasEl.style.transform = 'scale(1)';
+    const c = await html2canvas(canvasEl, {
+      scale: 2, useCORS: true,
+      backgroundColor: STYLES[currentStyle].bgColor,
+      width: CANVAS_W, height: CANVAS_H,
+    });
+    canvasEl.style.transform = origTransform;
+    const link = document.createElement('a');
+    link.download = `poster-${Date.now()}.png`;
+    link.href = c.toDataURL('image/png');
+    link.click();
+  } catch(e) {
+    alert('导出失败：' + e.message);
+  }
+  btn.disabled = false;
+  btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 导出 PNG`;
+}
+
+// ══════════════════════════════════════════════
+//  事件绑定 & 初始化
+// ══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  updateScale();
+
+  // 文字输入（两行）
+  function onTextLineInput() {
+    const val = getTextInputValue();
+    generateChars(val);
+    if (currentStyle !== 'ricoh' && currentStyle !== 'ccd') renderChars();
+    if (currentStyle === 'ricoh' || currentStyle === 'ccd') {
+      document.getElementById('text-layer').innerHTML = '';
+      if (window._ricohTextGroup) {
+        renderRicohText(window._ricohTextGroup, window._ricohCx, window._ricohCy, window._ricohColor);
+      }
+      if (window._ccdTextGroup) {
+        renderCCDText(window._ccdTextGroup, window._ccdCx, window._ccdCy, window._ccdColor);
+      }
+    }
+  }
+  document.getElementById('text-line1').addEventListener('input', onTextLineInput);
+  document.getElementById('text-line2').addEventListener('input', onTextLineInput);
+
+  // 英文单词输入：重新渲染图形（天地之间字母/理光英文/CCD英文词）
+  document.getElementById('word-input').addEventListener('input', () => {
+    applyStyle(currentStyle);
+    renderGraphic(currentStyle);
+    if (currentStyle === 'ccd' && window._ccdTextGroup) {
+      renderCCDText(window._ccdTextGroup, window._ccdCx, window._ccdCy, window._ccdColor);
+    } else if (currentStyle === 'ricoh' && window._ricohTextGroup) {
+      renderRicohText(window._ricohTextGroup, window._ricohCx, window._ricohCy, window._ricohColor);
+    } else if (currentStyle !== 'ricoh' && currentStyle !== 'ccd' && currentStyle !== 'dopamine') {
+      renderChars();
+    }
+  });
+
+  // 重播
+  document.getElementById('replay-btn').addEventListener('click', refreshText);
+
+  // 文件选择
+  document.getElementById('file-input').addEventListener('change', e => handleImageFile(e.target.files[0]));
+
+  // 拖拽
+  const uploadLabel = document.getElementById('upload-label');
+  uploadLabel.addEventListener('dragover', e => { e.preventDefault(); uploadLabel.classList.add('drag-over'); });
+  uploadLabel.addEventListener('dragleave', () => uploadLabel.classList.remove('drag-over'));
+  uploadLabel.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadLabel.classList.remove('drag-over');
+    handleImageFile(e.dataTransfer.files[0]);
+  });
+
+  // 风格切换
+  document.querySelectorAll('.style-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentStyle = btn.dataset.style;
+      applyStyle(currentStyle);
+      renderGraphic(currentStyle);
+      if (currentStyle === 'ricoh' || currentStyle === 'ccd') {
+        document.getElementById('text-layer').innerHTML = '';
+      } else if (currentStyle !== 'dopamine') {
+        renderChars(); // dopamine 已在 applyStyle→renderDopamine 内调用
+      }
+    });
+  });
+
+  // 导出
+  document.getElementById('export-btn').addEventListener('click', exportPng);
+
+  // ── URL 参数解析（支持 generate-demo2.js 批量注入数据） ──
+  const urlParams = new URLSearchParams(window.location.search);
+  const paramStyle   = urlParams.get('style');
+  const paramText    = urlParams.get('text');
+  const paramEnglish = urlParams.get('english');
+  const paramImage   = urlParams.get('image');
+  const paramAnim    = urlParams.get('anim');
+
+  // 写入风格
+  if (paramStyle) {
+    const styleKey = paramStyle.toLowerCase();
+    const styleMap = { 'ccd': 'ccd', '天地之间': 'tiandi', '理光': 'ricoh', '多巴胺': 'dopamine',
+                       'tiandi': 'tiandi', 'ricoh': 'ricoh', 'dopamine': 'dopamine' };
+    if (styleMap[styleKey]) currentStyle = styleMap[styleKey];
+  }
+
+  // 写入英文词
+  if (paramEnglish) {
+    document.getElementById('word-input').value = paramEnglish;
+  }
+
+  // 写入正文（优先按标点符号换行，标点保留在第一行末尾）
+  if (paramText) {
+    const textLines = paramText.split('\n').filter(l => l.trim());
+    if (textLines.length >= 2) {
+      document.getElementById('text-line1').value = textLines[0];
+      document.getElementById('text-line2').value = textLines.slice(1).join('');
+    } else if (textLines.length === 1) {
+      const full = textLines[0];
+      // 查找标点符号位置（中英文常见标点），取最靠近中间的标点作为换行点
+      const punctuation = /[，。！？；、,\.!\?;：:]/g;
+      let bestIdx = -1;
+      let bestDist = Infinity;
+      const mid = full.length / 2;
+      let match;
+      while ((match = punctuation.exec(full)) !== null) {
+        const splitAt = match.index + 1; // 标点后换行
+        const dist = Math.abs(splitAt - mid);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = splitAt;
+        }
+      }
+      if (bestIdx > 0 && bestIdx < full.length) {
+        document.getElementById('text-line1').value = full.slice(0, bestIdx);
+        document.getElementById('text-line2').value = full.slice(bestIdx);
+      } else {
+        // 没有标点，按长度中间切分
+        const midPos = Math.ceil(full.length / 2);
+        document.getElementById('text-line1').value = full.slice(0, midPos);
+        document.getElementById('text-line2').value = full.slice(midPos);
+      }
+    }
+  }
+
+  // 静态截图模式：隐藏侧边栏，取消缩放，让 #capture-canvas 保持 1080×1440 原始尺寸
+  if (paramAnim === 'none') {
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar) sidebar.style.display = 'none';
+    const previewArea = document.getElementById('preview-area');
+    previewArea.style.padding = '0';
+    previewArea.style.alignItems = 'flex-start';
+    previewArea.style.justifyContent = 'flex-start';
+    const wrapper = document.getElementById('canvas-wrapper');
+    wrapper.style.width = '1080px';
+    wrapper.style.height = '1440px';
+    wrapper.style.maxHeight = 'none';
+    wrapper.style.boxShadow = 'none';
+    wrapper.style.aspectRatio = 'unset';
+    const canvas = document.getElementById('capture-canvas');
+    canvas.style.transform = 'none';
+    // 覆盖 updateScale，防止后续 resize 事件重新缩放
+    window.updateScale = function() {};
+  }
+
+  // 统一渲染函数（只调用一次，避免动画重复播放）
+  function doInitialRender() {
+    generateChars(getTextInputValue());
+    applyStyle(currentStyle);
+    renderGraphic(currentStyle);
+    if (currentStyle !== 'ricoh' && currentStyle !== 'ccd' && currentStyle !== 'dopamine') renderChars();
+  }
+
+  // 加载远程图片（走 proxy-image 接口避免 CORS）
+  if (paramImage) {
+    // 有图片参数时：先只设置背景色，不渲染动画，等图片加载完再统一渲染
+    applyStyle(currentStyle);
+    const proxyUrl = '/api/proxy-image?url=' + encodeURIComponent(paramImage);
+    fetch(proxyUrl)
+      .then(r => r.blob())
+      .then(blob => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          mainImageUrl = e.target.result;
+          const bgImg = document.getElementById('bottom-bg-img');
+          const placeholder = document.getElementById('bottom-placeholder');
+          bgImg.style.backgroundImage = `url(${mainImageUrl})`;
+          bgImg.style.display = 'block';
+          placeholder.style.display = 'none';
+          document.getElementById('bottom-half').style.background = '';
+          // 图片就绪，执行唯一一次完整渲染
+          doInitialRender();
+          // 等待动画播放完毕后标记渲染完成（供 Puppeteer 截图用）
+          setTimeout(() => { document.body.setAttribute('data-render-ready', 'true'); }, 5000);
+        };
+        reader.readAsDataURL(blob);
+      })
+      .catch(err => {
+        console.warn('图片加载失败:', err);
+        // 加载失败也要渲染文字
+        doInitialRender();
+        document.body.setAttribute('data-render-ready', 'true');
+      });
+  } else {
+    // 无图片参数，直接渲染
+    doInitialRender();
+    setTimeout(() => { document.body.setAttribute('data-render-ready', 'true'); }, 500);
+  }
+});
+</script>
+</body>
+</html>
